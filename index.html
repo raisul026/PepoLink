@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>PepoLink - Connect Everyone</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;color:#182033;font-family:Arial,sans-serif}
+header{background:#fff;padding:15px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;border-bottom:1px solid #ddd}
+.logo{font-size:25px;font-weight:900;color:#4263eb}
+.logo span{color:#16b89a}
+.search{background:#f0f2f6;border:0;border-radius:25px;padding:11px;width:40%;outline:none}
+button{cursor:pointer;border:0;font-size:15px}
+.layout{max-width:1100px;margin:20px auto;display:grid;grid-template-columns:210px minmax(0,600px) 210px;gap:18px;padding:0 12px}
+.panel,.card{background:white;border-radius:14px;padding:16px;margin-bottom:15px}
+.menu div{padding:14px 5px;font-weight:600;cursor:pointer}
+.menu div:hover{color:#4263eb}
+h3{margin:5px 0 14px}
+.stories{display:flex;gap:12px;overflow-x:auto;margin-bottom:15px}
+.story{min-width:75px;text-align:center;font-size:12px}
+.story img{width:62px;height:62px;border-radius:50%;object-fit:cover;border:3px solid #536dfe;padding:2px}
+textarea{width:100%;border:0;resize:vertical;outline:none;font-size:15px;min-height:55px}
+.primary{background:#4263eb;color:white;padding:11px 20px;border-radius:9px;font-weight:bold}
+.post-head{display:flex;align-items:center;gap:10px}
+.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover}
+.post-image{width:100%;max-height:430px;object-fit:cover;border-radius:10px;margin-top:12px}
+.actions{display:flex;justify-content:space-around;padding-top:12px;border-top:1px solid #eee;margin-top:12px}
+.actions button{background:none;color:#536078;padding:8px}
+.actions button.liked{color:#e34d76}
+.muted{color:#8790a3;font-size:13px}
+footer{text-align:center;padding:25px;color:#8992a3}
+@media(max-width:750px){
+.layout{display:block;margin:12px auto}
+.left,.right{display:none}
+.search{width:38%}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">Pepo<span>Link</span></div>
+<input class="search" placeholder="Search PepoLink...">
+<button onclick="alert('Messages coming soon!')">💬</button>
+<button onclick="alert('Notifications coming soon!')">🔔</button>
+</header>
+
+<div class="layout">
+<aside class="left">
+<div class="panel menu">
+<h3>Menu</h3>
+<div>🏠 Home</div>
+<div>🎬 Videos</div>
+<div>👥 Friends</div>
+<div>👤 Profile</div>
+<div>💬 Messages</div>
+<div>🔔 Notifications</div>
+<div>⚙️ Settings</div>
+</div>
+</aside>
+
+<main>
+<div class="stories">
+<div class="story"><img src="https://i.pravatar.cc/100?img=12"><p>Your Story</p></div>
+<div class="story"><img src="https://i.pravatar.cc/100?img=32"><p>Alex</p></div>
+<div class="story"><img src="https://i.pravatar.cc/100?img=44"><p>Sophia</p></div>
+<div class="story"><img src="https://i.pravatar.cc/100?img=15"><p>James</p></div>
+<div class="story"><img src="https://i.pravatar.cc/100?img=25"><p>Emma</p></div>
+</div>
+
+<div class="card">
+<h3>Create a post</h3>
+<textarea id="postText" placeholder="What's happening around the world?"></textarea>
+<button class="primary" onclick="addPost()">Post</button>
+</div>
+
+<div id="feed">
+<div class="card">
+<div class="post-head">
+<img class="avatar" src="https://i.pravatar.cc/100?img=32">
+<div><b>Alex Morgan</b><div class="muted">Global community · 2 hours ago</div></div>
+</div>
+<p>Welcome to PepoLink! 🌍 Connect with people from around the world.</p>
+<img class="post-image" src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=900">
+<div class="muted">❤️ <span class="count">120</span> likes · 18 comments</div>
+<div class="actions">
+<button onclick="likePost(this)">♡ Like</button>
+<button onclick="alert('Comments coming soon!')">💬 Comment</button>
+<button onclick="sharePost()">↗ Share</button>
+</div>
+</div>
+
+<div class="card">
+<div class="post-head">
+<img class="avatar" src="https://i.pravatar.cc/100?img=44">
+<div><b>Sophia Lee</b><div class="muted">Friends · 4 hours ago</div></div>
+</div>
+<p>Make today amazing! ✨ Keep smiling and keep growing.</p>
+<div class="muted">❤️ <span class="count">85</span> likes · 9 comments</div>
+<div class="actions">
+<button onclick="likePost(this)">♡ Like</button>
+<button onclick="alert('Comments coming soon!')">💬 Comment</button>
+<button onclick="sharePost()">↗ Share</button>
+</div>
+</div>
+</div>
+</main>
+
+<aside class="right">
+<div class="panel">
+<h3>🌍 Trending</h3>
+<p>#PepoLink</p>
+<p>#Photography</p>
+<p>#Technology</p>
+<p>#Football</p>
+</div>
+<div class="panel">
+<h3>About PepoLink</h3>
+<p class="muted">A place to connect, share and discover people around the world.</p>
+</div>
+</aside>
+</div>
+
+<footer>© 2026 PepoLink · Connect Everyone 🌍</footer>
+
+<script>
+function likePost(button){
+const liked=button.classList.toggle('liked');
+button.textContent=liked?'♥ Liked':'♡ Like';
+const count=button.closest('.card').querySelector('.count');
+if(count) count.textContent=Number(count.textContent)+(liked?1:-1);
+}
+function addPost(){
+const input=document.getElementById('postText');
+const text=input.value.trim();
+if(!text){alert('Write something first!');return;}
+const card=document.createElement('div');
+card.className='card';
+const p=document.createElement('p');
+p.textContent=text;
+card.innerHTML='<div class="post-head"><div class="avatar" style="background:#4263eb"></div><div><b>You</b><div class="muted">Just now</div></div></div>';
+card.appendChild(p);
+card.innerHTML+='<div class="muted">0 likes</div><div class="actions"><button onclick="likePost(this)">♡ Like</button><button onclick="alert(\'Comments coming soon!\')">💬 Comment</button><button onclick="sharePost()">↗ Share</button></div>';
+document.getElementById('feed').prepend(card);
+input.value='';
+}
+function sharePost(){
+if(navigator.share){navigator.share({title:'PepoLink',text:'Join me on PepoLink!'});}
+else{alert('Welcome to PepoLink!');}
+}
+</script>
+</body>
+</html>
