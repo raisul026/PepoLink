@@ -450,6 +450,242 @@ if(postBox && !document.getElementById("postFile")){
   uploadInput.accept = "image/*,video/*";
   postBox.insertAdjacentElement("afterend", uploadInput);
 }
+
+/* PEPO LINK FEATURE UPDATE */
+
+(function(){
+
+// Add new menu options
+const menu = document.getElementById("menu");
+
+["Saved Posts","Groups"].forEach(name=>{
+  const id=name==="Saved Posts"?"saved":"groups";
+  if(document.getElementById(id)) return;
+
+  const btn=document.createElement("button");
+  btn.textContent="📌 "+name;
+  btn.onclick=()=>showExtraPage(id);
+  menu.insertBefore(btn,menu.lastElementChild);
+
+  const page=document.createElement("div");
+  page.id=id;
+  page.className="page hidden";
+  page.innerHTML=`
+    <div class="card">
+      <h2>${name}</h2>
+      <div id="${id}Content">Loading...</div>
+    </div>`;
+  document.getElementById("app").append(page);
+});
+
+// Add marketplace notice
+const market=document.getElementById("marketplace");
+if(market){
+  market.innerHTML=`
+  <div class="card">
+    <h2>🛒 Marketplace</h2>
+    <p>Marketplace coming soon.</p>
+  </div>`;
+}
+
+window.showExtraPage=async function(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  menu.style.display="none";
+
+  if(id==="saved") loadSavedPosts();
+  if(id==="groups") loadGroups();
+};
+
+// Edit post
+window.editPost=async function(post){
+  const text=prompt("Edit your post:",post.content||"");
+  if(text===null)return;
+
+  const {error}=await db.from("posts")
+    .update({content:text.trim()})
+    .eq("id",post.id)
+    .eq("user_id",user.id);
+
+  if(error)return alert(error.message);
+  loadPosts();
+};
+
+// Delete post
+window.deletePost=async function(id){
+  if(!confirm("Delete this post?"))return;
+
+  const {error}=await db.from("posts")
+    .delete().eq("id",id).eq("user_id",user.id);
+
+  if(error)return alert(error.message);
+  loadPosts();
+};
+
+// Share post
+window.sharePost=async function(post){
+  const url=location.href.split("?")[0]+"?post="+post.id;
+
+  if(navigator.share){
+    try{
+      await navigator.share({
+        title:"PepoLink",
+        text:post.content||"See this post",
+        url:url
+      });
+    }catch(e){}
+  }else{
+    try{
+      await navigator.clipboard.writeText(url);
+      alert("Post link copied!");
+    }catch(e){
+      prompt("Copy post link:",url);
+    }
+  }
+};
+
+// Save / unsave post
+window.toggleSaved=async function(id,saved){
+  let result;
+
+  if(saved){
+    result=await db.from("saved_posts")
+      .delete().eq("post_id",id).eq("user_id",user.id);
+  }else{
+    result=await db.from("saved_posts")
+      .insert({post_id:id,user_id:user.id});
+  }
+
+  if(result.error)return alert(result.error.message);
+  loadPosts();
+};
+
+// Show saved posts
+window.loadSavedPosts=async function(){
+  const box=document.getElementById("savedContent");
+  box.textContent="Loading...";
+
+  const {data,error}=await db.from("saved_posts")
+    .select("post_id,posts(*)")
+    .eq("user_id",user.id);
+
+  if(error){box.textContent=error.message;return;}
+
+  box.innerHTML="";
+
+  (data||[]).forEach(item=>{
+    const p=item.posts;
+    if(!p)return;
+
+    const card=document.createElement("div");
+    card.className="card";
+
+    const text=document.createElement("p");
+    text.textContent=p.content||"Media post";
+    card.append(text);
+
+    if(p.media_url){
+      const media=document.createElement(
+        p.media_type==="video"?"video":"img"
+      );
+      media.src=p.media_url;
+      media.className="post-image";
+      if(p.media_type==="video")media.controls=true;
+      card.append(media);
+    }
+
+    const remove=document.createElement("button");
+    remove.textContent="Remove Saved";
+    remove.onclick=async()=>{
+      await db.from("saved_posts")
+        .delete().eq("post_id",p.id).eq("user_id",user.id);
+      loadSavedPosts();
+    };
+
+    card.append(remove);
+    box.append(card);
+  });
+
+  if(!data?.length)box.textContent="No saved posts.";
+};
+
+// Groups
+window.loadGroups=async function(){
+  const box=document.getElementById("groupsContent");
+  box.textContent="Loading...";
+
+  const {data,error}=await db.from("groups")
+    .select("*").order("created_at",{ascending:false});
+
+  if(error){box.textContent=error.message;return;}
+
+  box.innerHTML="";
+
+  const create=document.createElement("button");
+  create.textContent="＋ Create Group";
+
+  create.onclick=async()=>{
+    const name=prompt("Group name?");
+    if(!name?.trim())return;
+
+    const {data:g,error}=await db.from("groups")
+      .insert({name:name.trim(),created_by:user.id})
+      .select().single();
+
+    if(error)return alert(error.message);
+
+    const {error:joinError}=await db.from("group_members")
+      .insert({group_id:g.id,user_id:user.id});
+
+    if(joinError)return alert(joinError.message);
+
+    loadGroups();
+  };
+
+  box.append(create);
+
+  (data||[]).forEach(g=>{
+    const row=document.createElement("div");
+    row.className="card";
+
+    const title=document.createElement("strong");
+    title.textContent=g.name;
+
+    const join=document.createElement("button");
+    join.textContent="Join";
+
+    join.onclick=async()=>{
+      const {error}=await db.from("group_members")
+        .insert({group_id:g.id,user_id:user.id});
+
+      if(error && error.code!=="23505")
+        return alert(error.message);
+
+      alert("Joined successfully!");
+    };
+
+    row.append(title,join);
+    box.append(row);
+  });
+};
+
+// Comment reply
+window.replyComment=async function(postId,parentId){
+  const text=prompt("Write your reply:");
+  if(!text?.trim())return;
+
+  const {error}=await db.from("comments").insert({
+    post_id:postId,
+    parent_id:parentId,
+    user_id:user.id,
+    content:text.trim()
+  });
+
+  if(error)return alert(error.message);
+  loadPosts();
+};
+
+})();
 </script>
 </body>
 </html>
