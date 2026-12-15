@@ -981,6 +981,70 @@ window.sendRequest = async function(receiver){
 
   alert("Friend request sent!");
 };
+
+/* PE POLINK MESSENGER CONTACTS */
+
+window.loadChatContacts = async function(){
+  const box = document.getElementById("messages");
+
+  box.innerHTML = `
+    <div class="card">
+      <h2>💬 PepoLink Messenger</h2>
+      <div id="chatContacts">Loading friends...</div>
+    </div>`;
+
+  const list = document.getElementById("chatContacts");
+
+  const {data,error} = await db.from("friend_requests")
+    .select("*")
+    .eq("status","accepted")
+    .or("sender_id.eq."+user.id+",receiver_id.eq."+user.id);
+
+  if(error){
+    list.textContent = error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  for(const r of data||[]){
+    const friendId = r.sender_id===user.id
+      ? r.receiver_id : r.sender_id;
+
+    const {data:p} = await db.from("profiles")
+      .select("full_name,username")
+      .eq("id",friendId)
+      .maybeSingle();
+
+    const row = document.createElement("div");
+    row.className = "card";
+
+    const name = document.createElement("strong");
+    name.textContent = p?.full_name || p?.username || "Friend";
+
+    const btn = document.createElement("button");
+    btn.textContent = "💬 Message";
+    btn.onclick = () => openChat(friendId);
+
+    row.append(name,btn);
+    list.append(row);
+  }
+
+  if(!data?.length){
+    list.textContent = "Add friends to start chatting.";
+  }
+};
+
+// Connect all pages
+const oldShowPage = window.showPage;
+
+window.showPage = function(id){
+  oldShowPage(id);
+
+  if(id==="notifications") loadNotifications();
+  if(id==="messages") loadChatContacts();
+  if(id==="marketplace") loadMarketplace();
+};
 </script>
 </body>
 </html>
