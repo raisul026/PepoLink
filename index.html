@@ -266,37 +266,72 @@ document.getElementById("save-profile")
   .addEventListener("click", savePepoProfile);
 </script>
 
-<div id="avatar-upload" style="max-width:420px;margin:20px auto;padding:20px;border:1px solid #ddd;border-radius:15px;text-align:center;font-family:Arial">
-  <h3>Upload Profile Photo</h3>
-  <img id="avatar-preview" style="width:110px;height:110px;border-radius:50%;object-fit:cover;display:none;margin:10px auto">
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+
+<div id="avatar-upload" style="max-width:420px;margin:20px auto;padding:20px;border:1px solid #ddd;border-radius:16px;text-align:center;font-family:Arial">
+  <h3>Choose Profile Photo</h3>
+
   <input id="avatar-file" type="file" accept="image/*">
-  <button id="avatar-save" style="display:block;width:100%;padding:12px;margin-top:15px;background:#1877f2;color:white;border:0;border-radius:8px">
-    Upload Photo
+
+  <div style="margin-top:15px;max-height:350px;overflow:hidden">
+    <img id="crop-image" style="display:none;max-width:100%">
+  </div>
+
+  <button id="crop-upload" style="width:100%;padding:13px;margin-top:15px;background:#1877f2;color:white;border:0;border-radius:9px">
+    Crop & Upload
   </button>
-  <p id="avatar-message"></p>
+
+  <p id="crop-message"></p>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+
 <script>
+let pepoCropper = null;
+
 document.getElementById("avatar-file").onchange = function() {
   const file = this.files[0];
-  if (file && file.type.startsWith("image/")) {
-    const preview = document.getElementById("avatar-preview");
-    preview.src = URL.createObjectURL(file);
-    preview.style.display = "block";
-  }
-};
-
-document.getElementById("avatar-save").onclick = async function() {
-  const message = document.getElementById("avatar-message");
-  const file = document.getElementById("avatar-file").files[0];
+  const message = document.getElementById("crop-message");
+  const image = document.getElementById("crop-image");
 
   if (!file || !file.type.startsWith("image/")) {
-    message.textContent = "Please select an image.";
+    message.textContent = "Please choose an image.";
     return;
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    message.textContent = "Image must be smaller than 5 MB.";
+  if (file.size > 10 * 1024 * 1024) {
+    message.textContent = "Image must be smaller than 10 MB.";
+    return;
+  }
+
+  if (pepoCropper) pepoCropper.destroy();
+
+  image.src = URL.createObjectURL(file);
+  image.style.display = "block";
+
+  image.onload = function() {
+    pepoCropper = new Cropper(image, {
+      aspectRatio: 1,
+      viewMode: 1,
+      dragMode: "move",
+      autoCropArea: 0.85,
+      responsive: true,
+      guides: true,
+      background: false,
+      cropBoxResizable: false
+    });
+  };
+
+  message.textContent = "Move and zoom your photo to crop it.";
+};
+
+document.getElementById("crop-upload").onclick = async function() {
+  const message = document.getElementById("crop-message");
+
+  if (!pepoCropper) {
+    message.textContent = "Please choose a photo first.";
     return;
   }
 
@@ -308,32 +343,48 @@ document.getElementById("avatar-save").onclick = async function() {
     return;
   }
 
-  const extension = file.name.split(".").pop().toLowerCase();
-  const filePath = user.id + "/" + Date.now() + "." + extension;
-
+  const button = this;
+  button.disabled = true;
   message.textContent = "Uploading...";
 
-  const { error: uploadError } = await supabaseClient.storage
-    .from("avatars")
-    .upload(filePath, file, { upsert: true });
+  pepoCropper.getCroppedCanvas({
+    width: 500,
+    height: 500,
+    imageSmoothingQuality: "high"
+  }).toBlob(async function(blob) {
+    try {
+      if (!blob) throw new Error("Could not crop image.");
 
-  if (uploadError) {
-    message.textContent = uploadError.message;
-    return;
-  }
+      const filePath = user.id + "/avatar-" + Date.now() + ".jpg";
 
-  const { data } = supabaseClient.storage
-    .from("avatars")
-    .getPublicUrl(filePath);
+      const { error: uploadError } = await supabaseClient.storage
+        .from("avatars")
+        .upload(filePath, blob, {
+          contentType: "image/jpeg",
+          upsert: true
+        });
 
-  const { error } = await supabaseClient
-    .from("profiles")
-    .update({ avatar_url: data.publicUrl })
-    .eq("id", user.id);
+      if (uploadError) throw uploadError;
 
-  message.textContent = error
-    ? error.message
-    : "Profile photo uploaded successfully!";
+      const { data } = supabaseClient.storage
+        .from("avatars")
+        .getPublicUrl(filePath);
+
+      const { error } = await supabaseClient
+        .from("profiles")
+        .update({ avatar_url: data.publicUrl })
+        .eq("id", user.id);
+
+      if (error) throw error;
+
+      message.textContent = "Profile photo uploaded successfully!";
+
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }, "image/jpeg", 0.9);
 };
 </script>
 </body>
