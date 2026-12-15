@@ -206,5 +206,64 @@ document.getElementById("login-btn").onclick = async function () {
 };
 </script>
 
+
+<div id="profile-section" style="max-width:420px;margin:25px auto;padding:20px;border:1px solid #ddd;border-radius:15px;font-family:Arial">
+  <h2 style="text-align:center">Create Your Profile</h2>
+
+  <input id="profile-name" placeholder="Full Name" style="width:95%;padding:12px;margin:8px 0">
+
+  <input id="profile-username" placeholder="Username (e.g. sojib123)" style="width:95%;padding:12px;margin:8px 0">
+
+  <textarea id="profile-bio" placeholder="Write something about yourself..." style="width:95%;padding:12px;margin:8px 0"></textarea>
+
+  <button id="save-profile" style="width:100%;padding:13px;background:#1877f2;color:white;border:0;border-radius:8px">
+    Save Profile
+  </button>
+
+  <p id="profile-message"></p>
+</div>
+
+<script>
+async function savePepoProfile() {
+  const message = document.getElementById("profile-message");
+  const name = document.getElementById("profile-name").value.trim();
+  const username = document.getElementById("profile-username").value.trim().toLowerCase();
+  const bio = document.getElementById("profile-bio").value.trim();
+
+  if (!name || !username) {
+    message.textContent = "Name and username are required.";
+    return;
+  }
+
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    message.textContent = "Username must be 3-20 characters: letters, numbers or underscore.";
+    return;
+  }
+
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const user = sessionData.session?.user;
+
+  if (!user) {
+    message.textContent = "Please login first.";
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .upsert({
+      id: user.id,
+      username: username,
+      full_name: name,
+      bio: bio
+    });
+
+  message.textContent = error
+    ? error.message
+    : "Profile saved successfully!";
+}
+
+document.getElementById("save-profile")
+  .addEventListener("click", savePepoProfile);
+</script>
 </body>
 </html>
