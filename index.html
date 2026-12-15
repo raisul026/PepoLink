@@ -1045,6 +1045,29 @@ window.showPage = function(id){
   if(id==="messages") loadChatContacts();
   if(id==="marketplace") loadMarketplace();
 };
+
+window.showPage = function(id){
+  document.querySelectorAll(".page").forEach(p=>{
+    p.classList.add("hidden");
+  });
+
+  const page = document.getElementById(id);
+  if(page) page.classList.remove("hidden");
+
+  document.getElementById("menu").style.display="none";
+
+  if(id==="home") loadPosts();
+  if(id==="profile") loadProfile();
+
+  if(id==="friends"){
+    loadRequests();
+    loadFriends();
+  }
+
+  if(id==="messages") loadChatContacts();
+  if(id==="notifications") loadNotifications();
+  if(id==="marketplace") loadMarketplace();
+};
 </script>
 </body>
 </html>
