@@ -373,5 +373,59 @@ cropButton.addEventListener("click", async function() {
   }, "image/jpeg", 0.9);
 });
 </script>
+
+<!-- PepoLink Saved Profile Photo -->
+<div id="saved-avatar-box" style="text-align:center; margin:20px;">
+  <h3>Your Profile Photo</h3>
+  <img
+    id="saved-avatar"
+    src=""
+    alt="Profile Photo"
+    style="display:none; width:130px; height:130px; border-radius:50%; object-fit:cover;"
+  >
+  <p id="avatar-load-message">Loading profile photo...</p>
+</div>
+
+<script>
+async function loadPepoAvatar() {
+  const message = document.getElementById("avatar-load-message");
+  const photo = document.getElementById("saved-avatar");
+
+  const { data: sessionData } =
+    await supabaseClient.auth.getSession();
+
+  const user = sessionData.session?.user;
+
+  if (!user) {
+    message.textContent = "Please login first.";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("avatar_url")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    message.textContent = "Could not load profile photo.";
+    return;
+  }
+
+  if (data && data.avatar_url) {
+    photo.src = data.avatar_url;
+    photo.style.display = "inline-block";
+    message.textContent = "";
+  } else {
+    message.textContent = "No profile photo uploaded yet.";
+  }
+}
+
+loadPepoAvatar();
+
+supabaseClient.auth.onAuthStateChange(() => {
+  loadPepoAvatar();
+});
+</script>
 </body>
 </html>
