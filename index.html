@@ -916,6 +916,71 @@ window.createProduct = async function(){
   alert("Product published!");
   loadMarketplace();
 };
+
+// Notification updates for Like
+window.toggleLike = async function(postId, liked){
+  if(liked){
+    await db.from("likes").delete()
+      .eq("post_id",postId)
+      .eq("user_id",user.id);
+  }else{
+    const {error}=await db.from("likes").insert({
+      post_id:postId,
+      user_id:user.id
+    });
+    if(error)return alert(error.message);
+
+    const {data:post}=await db.from("posts")
+      .select("user_id")
+      .eq("id",postId)
+      .single();
+
+    if(post) await notifyUser(
+      post.user_id,"like","Someone liked your post!",postId
+    );
+  }
+  loadPosts();
+};
+
+// Notification updates for Comment
+window.addComment = async function(postId,content){
+  if(!content.trim())return;
+
+  const {error}=await db.from("comments").insert({
+    post_id:postId,
+    user_id:user.id,
+    content:content.trim()
+  });
+
+  if(error)return alert(error.message);
+
+  const {data:post}=await db.from("posts")
+    .select("user_id")
+    .eq("id",postId)
+    .single();
+
+  if(post) await notifyUser(
+    post.user_id,"comment","Someone commented on your post!",postId
+  );
+
+  loadPosts();
+};
+
+// Notification updates for Friend Request
+window.sendRequest = async function(receiver){
+  const {error}=await db.from("friend_requests").insert({
+    sender_id:user.id,
+    receiver_id:receiver
+  });
+
+  if(error)return alert(error.message);
+
+  await notifyUser(
+    receiver,"friend_request","You received a friend request!"
+  );
+
+  alert("Friend request sent!");
+};
 </script>
 </body>
 </html>
