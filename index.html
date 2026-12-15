@@ -733,7 +733,7 @@ window.toggleSaved = async function(id, saved) {
     return alert(result.error.message);
   }
 
-  await loadPosts();
+  
 
   requestAnimationFrame(() => {
     window.scrollTo(0, oldPosition);
