@@ -224,15 +224,58 @@ async function saveProfile(){
   document.getElementById("profileMsg").textContent="Profile saved successfully!";
   loadProfile();
 }
-
 async function createPost(){
-  const content=document.getElementById("postText").value.trim();
-  if(!content)return alert("Write something first");
-  const {error}=await db.from("posts").insert({user_id:user.id,content});
-  if(error)return alert(error.message);
+  const content = document.getElementById("postText").value.trim();
+  const fileInput = document.getElementById("postFile");
+  const file = fileInput?.files[0];
+
+  if(!content && !file){
+    return alert("Write something or select a photo/video");
+  }
+
+  let media_url = null;
+  let media_type = null;
+
+  if(file){
+    if(file.size > 50 * 1024 * 1024){
+      return alert("File size must be under 50 MB");
+    }
+
+    media_type = file.type.startsWith("video/") ? "video" : "image";
+
+    if(!file.type.startsWith("image/") && !file.type.startsWith("video/")){
+      return alert("Only images and videos allowed");
+    }
+
+    const path = user.id + "/" + Date.now() + "_" +
+      file.name.replace(/[^a-zA-Z0-9.]/g,"_");
+
+    const {error:uploadError} = await db.storage
+      .from("posts")
+      .upload(path,file);
+
+    if(uploadError) return alert(uploadError.message);
+
+    const {data} = db.storage.from("posts").getPublicUrl(path);
+    media_url = data.publicUrl;
+  }
+
+  const {error} = await db.from("posts").insert({
+    user_id:user.id,
+    content,
+    media_url,
+    media_type
+  });
+
+  if(error) return alert(error.message);
+
   document.getElementById("postText").value="";
+  if(fileInput) fileInput.value="";
+
+  alert("Post published successfully!");
   loadPosts();
 }
+
 
 async function loadPosts(){
   if(!user)return;
