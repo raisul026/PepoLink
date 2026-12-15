@@ -164,5 +164,47 @@ const supabaseClient = supabase.createClient(
 
 console.log("PepoLink Supabase Connected!");
 </script>
+<div id="pepolink-auth" style="max-width:400px;margin:30px auto;padding:24px;background:#fff;border:1px solid #ddd;border-radius:16px;font-family:Arial;text-align:center">
+  <h2>PepoLink</h2>
+  <h3 id="auth-title">Create Account</h3>
+
+  <input id="auth-email" type="email" placeholder="Email address" style="width:95%;padding:12px;margin:8px 0">
+  <input id="auth-password" type="password" placeholder="Password (minimum 6 characters)" style="width:95%;padding:12px;margin:8px 0">
+
+  <button id="signup-btn" style="width:100%;padding:12px;margin-top:10px;background:#1877f2;color:white;border:0;border-radius:8px">Sign Up</button>
+  <button id="login-btn" style="width:100%;padding:12px;margin-top:10px;background:#222;color:white;border:0;border-radius:8px">Login</button>
+
+  <p id="auth-message"></p>
+</div>
+
+<script>
+document.getElementById("signup-btn").onclick = async function () {
+  const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-password").value;
+  const message = document.getElementById("auth-message");
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email: email,
+    password: password
+  });
+
+  message.textContent = error ? error.message :
+    "Account created! Check your email to confirm your account.";
+};
+
+document.getElementById("login-btn").onclick = async function () {
+  const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-password").value;
+  const message = document.getElementById("auth-message");
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  message.textContent = error ? error.message : "Login successful! Welcome to PepoLink.";
+};
+</script>
+
 </body>
 </html>
