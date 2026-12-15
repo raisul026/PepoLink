@@ -503,5 +503,61 @@ style="display:none;max-width:600px;margin:20px auto;padding:20px;background:whi
   <div id="my-posts"></div>
 
 </section>
+
+<button id="open-my-profile"
+style="padding:12px 20px;background:#1877f2;color:white;border:0;border-radius:8px;">
+My Profile
+</button>
+
+<script>
+async function openPepoProfile() {
+  const { data: sessionData } =
+    await supabaseClient.auth.getSession();
+
+  const user = sessionData.session?.user;
+
+  if (!user) {
+    alert("Please login first!");
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("full_name, username, bio, avatar_url")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  if (!data) {
+    alert("Please create your profile first!");
+    return;
+  }
+
+  document.getElementById("profile-page-name").textContent =
+    data.full_name || "Your Name";
+
+  document.getElementById("profile-page-username").textContent =
+    "@" + (data.username || "");
+
+  document.getElementById("profile-page-bio").textContent =
+    data.bio || "";
+
+  const avatar = document.getElementById("profile-page-avatar");
+
+  if (data.avatar_url) {
+    avatar.src = data.avatar_url;
+    avatar.style.display = "inline-block";
+  }
+
+  document.getElementById("pepolink-profile-page").style.display = "block";
+}
+
+document.getElementById("open-my-profile")
+.addEventListener("click", openPepoProfile);
+</script>
 </body>
 </html>
