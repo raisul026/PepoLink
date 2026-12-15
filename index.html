@@ -1252,6 +1252,34 @@ window.closeChat = async function(){
 };
 
 console.log("PepoLink Messenger upgraded");
+
+window.signup = async function(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const name=document.getElementById("name").value.trim();
+
+  if(!email || !password || !name){
+    alert("সব তথ্য পূরণ করো");
+    return;
+  }
+
+  const {data,error}=await db.auth.signUp({
+    email,
+    password,
+    options:{
+      emailRedirectTo:"https://raisul026.github.io/PepoLink/",
+      data:{full_name:name}
+    }
+  });
+
+  if(error){
+    alert(error.message);
+    return;
+  }
+
+  document.getElementById("authMsg").textContent=
+    "Confirmation email sent! Email check করো।";
+};
 </script>
 </body>
 </html>
