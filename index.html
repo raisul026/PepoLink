@@ -634,5 +634,57 @@ document.getElementById("pepo-menu-button")
     menu.style.display === "block" ? "none" : "block";
 });
 </script>
+
+<!-- PepoLink Friends Feature -->
+<section id="pepo-friends" style="display:none;padding:20px;max-width:600px;margin:auto;">
+  <h2>👥 Friends</h2>
+
+  <input id="friend-search" type="text"
+    placeholder="Search people..."
+    style="width:100%;padding:12px;margin-bottom:12px;">
+
+  <button onclick="searchPepoFriends()">Search</button>
+
+  <h3>Friend Requests</h3>
+  <div id="friend-requests">No new requests.</div>
+
+  <h3>My Friends</h3>
+  <div id="friend-list">No friends yet.</div>
+
+  <p id="friend-message"></p>
+</section>
+
+<script>
+async function openPepoFriends() {
+  document.getElementById("pepo-friends").style.display = "block";
+  document.getElementById("pepo-menu-panel").style.display = "none";
+  document.getElementById("pepo-friends").scrollIntoView();
+}
+
+async function searchPepoFriends() {
+  const query = document.getElementById("friend-search").value.trim();
+  const result = document.getElementById("friend-message");
+
+  if (!query) {
+    result.textContent = "Enter a username first.";
+    return;
+  }
+
+  const {data, error} = await supabaseClient
+    .from("profiles")
+    .select("username, full_name")
+    .ilike("username", "%" + query + "%")
+    .limit(10);
+
+  if (error) {
+    result.textContent = error.message;
+    return;
+  }
+
+  result.textContent = data.length
+    ? data.map(p => p.full_name + " (@" + p.username + ")").join(" | ")
+    : "No users found.";
+}
+</script>
 </body>
 </html>
