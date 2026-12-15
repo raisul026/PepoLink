@@ -685,5 +685,84 @@ async function searchPepoFriends() {
     : "No users found.";
 }
 </script>
+
+<script>
+async function searchPepoFriends() {
+  const query = document.getElementById("friend-search").value.trim();
+  const results = document.getElementById("friend-search-results");
+  const message = document.getElementById("friend-message");
+
+  results.innerHTML = "";
+  message.textContent = "Searching...";
+
+  if (!query) {
+    message.textContent = "Enter a username first.";
+    return;
+  }
+
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const user = sessionData.session?.user;
+
+  if (!user) {
+    message.textContent = "Please login first.";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("id, username, full_name, avatar_url")
+    .ilike("username", "%" + query + "%")
+    .neq("id", user.id)
+    .limit(10);
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  message.textContent = data.length ? "Search Results:" : "No users found.";
+
+  data.forEach(person => {
+    const card = document.createElement("div");
+    card.style.cssText = "background:white;padding:15px;margin:12px 0;border-radius:12px;";
+
+    const name = document.createElement("h3");
+    name.textContent = person.full_name || person.username;
+
+    const username = document.createElement("p");
+    username.textContent = "@" + person.username;
+
+    const button = document.createElement("button");
+    button.textContent = "Add Friend";
+    button.onclick = () => sendPepoFriendRequest(person.id);
+
+    card.append(name, username, button);
+    results.appendChild(card);
+  });
+}
+
+async function sendPepoFriendRequest(receiverId) {
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const user = sessionData.session?.user;
+
+  if (!user) {
+    alert("Please login first.");
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from("friend_requests")
+    .insert({
+      sender_id: user.id,
+      receiver_id: receiverId
+    });
+
+  if (error) {
+    alert("Request failed: " + error.message);
+  } else {
+    alert("Friend request sent successfully!");
+  }
+}
+</script>
 </body>
 </html>
