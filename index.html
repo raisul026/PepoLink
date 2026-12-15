@@ -1068,6 +1068,190 @@ window.showPage = function(id){
   if(id==="notifications") loadNotifications();
   if(id==="marketplace") loadMarketplace();
 };
+
+/* PE POLINK MESSENGER UPGRADE */
+
+window.chatChannel = null;
+window.currentChat = null;
+
+// Open a chat
+window.openChat = async function(friendId){
+  window.currentChat = friendId;
+
+  if(window.chatChannel){
+    await db.removeChannel(window.chatChannel);
+    window.chatChannel = null;
+  }
+
+  const box = document.getElementById("messages");
+
+  box.innerHTML = `
+    <div class="card">
+      <button onclick="loadChatContacts()">← Back</button>
+      <h2>💬 Messenger</h2>
+      <div id="chatStatus" class="muted">Connecting...</div>
+      <div id="chatMessages"
+        style="max-height:400px;overflow-y:auto;padding:8px">
+      </div>
+      <input id="chatText" placeholder="Write a message..."
+        onkeydown="if(event.key==='Enter')sendChat()">
+      <button onclick="sendChat()">Send</button>
+    </div>`;
+
+  await loadChat();
+
+  // Listen for new messages and seen updates
+  const channel = db.channel("chat_"+user.id+"_"+friendId);
+
+  channel
+    .on("postgres_changes",{
+      event:"INSERT",
+      schema:"public",
+      table:"messages",
+      filter:"sender_id=eq."+friendId
+    },()=>loadChat())
+
+    .on("postgres_changes",{
+      event:"INSERT",
+      schema:"public",
+      table:"messages",
+      filter:"receiver_id=eq."+friendId
+    },()=>loadChat())
+
+    .on("postgres_changes",{
+      event:"UPDATE",
+      schema:"public",
+      table:"messages",
+      filter:"receiver_id=eq."+friendId
+    },()=>loadChat())
+
+    .on("postgres_changes",{
+      event:"UPDATE",
+      schema:"public",
+      table:"messages",
+      filter:"sender_id=eq."+friendId
+    },()=>loadChat())
+
+    .subscribe(status=>{
+      const s=document.getElementById("chatStatus");
+      if(s){
+        s.textContent=status==="SUBSCRIBED"
+          ?"🟢 Live chat connected"
+          :"Connecting...";
+      }
+    });
+
+  window.chatChannel = channel;
+};
+
+// Load chat messages
+window.loadChat = async function(){
+  const box=document.getElementById("chatMessages");
+  const friendId=window.currentChat;
+
+  if(!box || !friendId || !user)return;
+
+  const {data,error}=await db.from("messages")
+    .select("*")
+    .or(
+      `and(sender_id.eq.${user.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${user.id})`
+    )
+    .order("created_at",{ascending:true});
+
+  if(error){
+    box.textContent=error.message;
+    return;
+  }
+
+  // Mark received messages as read
+  await db.from("messages")
+    .update({is_read:true})
+    .eq("sender_id",friendId)
+    .eq("receiver_id",user.id)
+    .eq("is_read",false);
+
+  box.innerHTML="";
+
+  (data||[]).forEach(m=>{
+    const mine=m.sender_id===user.id;
+
+    const row=document.createElement("div");
+    row.style.textAlign=mine?"right":"left";
+    row.style.margin="10px 0";
+
+    const bubble=document.createElement("div");
+    bubble.style.display="inline-block";
+    bubble.style.maxWidth="85%";
+    bubble.style.padding="10px 13px";
+    bubble.style.borderRadius="13px";
+    bubble.style.background=mine?"#1877f2":"#e4e6eb";
+    bubble.style.color=mine?"white":"#202124";
+    bubble.style.textAlign="left";
+    bubble.style.wordBreak="break-word";
+    bubble.textContent=m.content;
+
+    const time=document.createElement("div");
+    time.className="muted";
+    time.style.fontSize="11px";
+
+    const date=new Date(m.created_at);
+    time.textContent=date.toLocaleString();
+
+    if(mine){
+      time.textContent += m.is_read ? " · ✓✓ Seen" : " · ✓ Sent";
+    }
+
+    row.append(bubble,time);
+    box.append(row);
+  });
+
+  box.scrollTop=box.scrollHeight;
+};
+
+// Send message
+window.sendChat = async function(){
+  const input=document.getElementById("chatText");
+  const content=input?.value.trim();
+  const friendId=window.currentChat;
+
+  if(!content || !friendId)return;
+
+  input.disabled=true;
+
+  const {error}=await db.from("messages").insert({
+    sender_id:user.id,
+    receiver_id:friendId,
+    content
+  });
+
+  input.disabled=false;
+
+  if(error)return alert(error.message);
+
+  input.value="";
+  await loadChat();
+
+  // Notify receiver
+  if(typeof notifyUser==="function"){
+    await notifyUser(
+      friendId,
+      "message",
+      "You received a new message!"
+    );
+  }
+};
+
+// Return to contact list
+window.closeChat = async function(){
+  if(window.chatChannel){
+    await db.removeChannel(window.chatChannel);
+    window.chatChannel=null;
+  }
+  window.currentChat=null;
+  loadChatContacts();
+};
+
+console.log("PepoLink Messenger upgraded");
 </script>
 </body>
 </html>
