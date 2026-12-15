@@ -739,6 +739,183 @@ window.toggleSaved = async function(id, saved) {
     window.scrollTo(0, oldPosition);
   });
 };
+
+/* PE POLINK NEW FEATURES */
+
+window.loadNotifications = async function(){
+  const box = document.getElementById("notifications");
+  if(!user) return;
+
+  box.innerHTML = '<div class="card"><h2>🔔 Notifications</h2><p>Loading...</p></div>';
+
+  const {data,error} = await db.from("notifications")
+    .select("*")
+    .eq("user_id",user.id)
+    .order("created_at",{ascending:false})
+    .limit(50);
+
+  if(error){
+    box.textContent = error.message;
+    return;
+  }
+
+  box.innerHTML = '<div class="card"><h2>🔔 Notifications</h2></div>';
+
+  if(!data.length){
+    box.innerHTML += '<div class="card">No notifications yet.</div>';
+    return;
+  }
+
+  for(const n of data){
+    const card = document.createElement("div");
+    card.className = "card";
+    card.textContent = n.message;
+
+    if(!n.is_read){
+      card.style.borderLeft = "4px solid #1877f2";
+      await db.from("notifications")
+        .update({is_read:true}).eq("id",n.id);
+    }
+
+    box.append(card);
+  }
+};
+
+window.notifyUser = async function(receiver,type,message,postId=null){
+  if(!receiver || receiver===user.id) return;
+
+  const {error} = await db.from("notifications").insert({
+    user_id:receiver,
+    actor_id:user.id,
+    type,
+    message,
+    post_id:postId
+  });
+
+  if(error) console.log(error.message);
+};
+
+// Messenger
+window.openChat = async function(friendId){
+  const box = document.getElementById("messages");
+  box.innerHTML = `
+    <div class="card">
+      <h2>💬 Messenger</h2>
+      <div id="chatMessages"></div>
+      <input id="chatText" placeholder="Write a message...">
+      <button onclick="sendChat('${friendId}')">Send</button>
+    </div>`;
+
+  window.currentChat = friendId;
+  await loadChat();
+};
+
+window.loadChat = async function(){
+  const box = document.getElementById("chatMessages");
+  if(!box || !window.currentChat) return;
+
+  const friendId = window.currentChat;
+
+  const {data,error} = await db.from("messages")
+    .select("*")
+    .or(
+      `and(sender_id.eq.${user.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${user.id})`
+    )
+    .order("created_at");
+
+  if(error){
+    box.textContent = error.message;
+    return;
+  }
+
+  box.innerHTML = "";
+
+  (data||[]).forEach(m=>{
+    const p = document.createElement("p");
+    p.textContent = (m.sender_id===user.id?"You: ":"Friend: ")+m.content;
+    box.append(p);
+  });
+};
+
+window.sendChat = async function(friendId){
+  const input = document.getElementById("chatText");
+  const content = input.value.trim();
+  if(!content) return;
+
+  const {error} = await db.from("messages").insert({
+    sender_id:user.id,
+    receiver_id:friendId,
+    content
+  });
+
+  if(error) return alert(error.message);
+
+  input.value = "";
+  await loadChat();
+};
+
+// Marketplace
+window.loadMarketplace = async function(){
+  const box = document.getElementById("marketplace");
+  box.innerHTML = `
+    <div class="card">
+      <h2>🛒 Marketplace</h2>
+      <input id="productTitle" placeholder="Product name">
+      <input id="productPrice" type="number" placeholder="Price">
+      <textarea id="productDescription" placeholder="Description"></textarea>
+      <button onclick="createProduct()">Publish Product</button>
+    </div>
+    <div id="productList"></div>`;
+
+  const {data,error} = await db.from("marketplace_items")
+    .select("*").order("created_at",{ascending:false});
+
+  const list = document.getElementById("productList");
+
+  if(error){
+    list.textContent = error.message;
+    return;
+  }
+
+  (data||[]).forEach(p=>{
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const title = document.createElement("h3");
+    title.textContent = p.title;
+
+    const price = document.createElement("p");
+    price.textContent = "Price: "+p.price;
+
+    const desc = document.createElement("p");
+    desc.textContent = p.description||"";
+
+    card.append(title,price,desc);
+    list.append(card);
+  });
+};
+
+window.createProduct = async function(){
+  const title = document.getElementById("productTitle").value.trim();
+  const price = Number(document.getElementById("productPrice").value);
+  const description = document.getElementById("productDescription").value.trim();
+
+  if(!title || !Number.isFinite(price) || price<0){
+    return alert("Enter a product name and valid price.");
+  }
+
+  const {error} = await db.from("marketplace_items").insert({
+    user_id:user.id,
+    title,
+    price,
+    description
+  });
+
+  if(error) return alert(error.message);
+
+  alert("Product published!");
+  loadMarketplace();
+};
 </script>
 </body>
 </html>
