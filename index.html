@@ -710,6 +710,35 @@ window.replyComment=async function(postId,parentId){
 };
 
 })();
+
+window.toggleSaved = async function(id, saved) {
+  const oldPosition = window.scrollY;
+
+  let result;
+
+  if(saved) {
+    result = await db.from("saved_posts")
+      .delete()
+      .eq("post_id", id)
+      .eq("user_id", user.id);
+  } else {
+    result = await db.from("saved_posts")
+      .insert({
+        post_id: id,
+        user_id: user.id
+      });
+  }
+
+  if(result.error) {
+    return alert(result.error.message);
+  }
+
+  await loadPosts();
+
+  requestAnimationFrame(() => {
+    window.scrollTo(0, oldPosition);
+  });
+};
 </script>
 </body>
 </html>
