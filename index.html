@@ -427,5 +427,27 @@ supabaseClient.auth.onAuthStateChange(() => {
   loadPepoAvatar();
 });
 </script>
+
+<script>
+async function pepoCheckLogin() {
+  const { data } = await supabaseClient.auth.getSession();
+
+  const authBox = document.getElementById("pepolink-auth");
+
+  if (authBox) {
+    authBox.style.display = data.session ? "none" : "block";
+  }
+}
+
+pepoCheckLogin();
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  const authBox = document.getElementById("pepolink-auth");
+
+  if (authBox) {
+    authBox.style.display = session ? "none" : "block";
+  }
+});
+</script>
 </body>
 </html>
