@@ -1,1 +1,391 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PepoLink - Connect the World</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f2f5;font-family:Arial,sans-serif;color:#202124}
+header{background:#1877f2;color:white;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.logo{font-size:25px;font-weight:bold}
+button{border:0;padding:11px 15px;border-radius:8px;background:#1877f2;color:white;font-weight:bold;cursor:pointer}
+input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px;font-size:15px}
+.container{max-width:650px;margin:18px auto;padding:0 12px}
+.card{background:white;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 1px 4px #ddd}
+.hidden{display:none!important}
+nav{display:flex;gap:8px;overflow:auto;padding:10px;background:white}
+nav button{white-space:nowrap}
+.post-head{display:flex;align-items:center;gap:10px}
+.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#ddd}
+.post-image{width:100%;border-radius:9px;margin-top:10px}
+.muted{color:#65676b;font-size:13px}
+.menu{display:none;background:white;padding:12px;position:absolute;right:10px;top:58px;border-radius:10px;box-shadow:0 2px 10px #aaa;min-width:190px}
+.menu button{display:block;width:100%;margin:5px 0;text-align:left}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PepoLink</div>
+  <button onclick="toggleMenu()">☰ Menu</button>
+  <div id="menu" class="menu">
+    <button onclick="showPage('home')">🏠 Home</button>
+    <button onclick="showPage('profile')">👤 Profile</button>
+    <button onclick="showPage('friends')">👥 Friends</button>
+    <button onclick="showPage('messages')">💬 Messages</button>
+    <button onclick="showPage('notifications')">🔔 Notifications</button>
+    <button onclick="showPage('marketplace')">🛒 Marketplace</button>
+    <button onclick="showPage('videos')">▶ Videos</button>
+    <button onclick="logout()">Log out</button>
+  </div>
+</header>
+
+<div class="container">
+
+<section id="auth" class="card">
+  <h2>Welcome to PepoLink</h2>
+  <div id="signupFields">
+    <input id="name" placeholder="Your full name">
+  </div>
+  <input id="email" type="email" placeholder="Email address">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="signup()">Create Account</button>
+  <button onclick="login()">Log In</button>
+  <p id="authMsg" class="muted"></p>
+</section>
+
+<section id="app" class="hidden">
+  <nav>
+    <button onclick="showPage('home')">Home</button>
+    <button onclick="showPage('profile')">Profile</button>
+    <button onclick="showPage('friends')">Friends</button>
+  </nav>
+
+  <div id="home" class="page">
+    <div class="card">
+      <h3>Create a post</h3>
+      <textarea id="postText" placeholder="What's on your mind?"></textarea>
+      <button onclick="createPost()">Post</button>
+    </div>
+    <div id="feed"></div>
+  </div>
+
+  <div id="profile" class="page hidden">
+    <div class="card">
+      <h2>My Profile</h2>
+      <img id="myAvatar" class="avatar" src="">
+      <input id="avatarFile" type="file" accept="image/*">
+      <input id="fullName" placeholder="Full name">
+      <input id="username" placeholder="Username">
+      <textarea id="bio" placeholder="Write your bio"></textarea>
+      <button onclick="saveProfile()">Save Profile</button>
+      <p id="profileMsg"></p>
+    </div>
+  </div>
+
+  <div id="friends" class="page hidden">
+    <div class="card">
+      <h2>Find Friends</h2>
+      <input id="friendSearch" placeholder="Search username">
+      <button onclick="searchFriends()">Search</button>
+      <div id="friendResults"></div>
+    </div>
+    <div class="card">
+      <h3>Friend Requests</h3>
+      <div id="requests"></div>
+    </div>
+    <div class="card">
+      <h3>My Friends</h3>
+      <div id="myFriends"></div>
+    </div>
+  </div>
+
+  <div id="messages" class="page hidden">
+    <div class="card"><h2>Messages</h2><p>Messaging feature is coming soon.</p></div>
+  </div>
+  <div id="notifications" class="page hidden">
+    <div class="card"><h2>Notifications</h2><p>Notifications feature is coming soon.</p></div>
+  </div>
+  <div id="marketplace" class="page hidden">
+    <div class="card"><h2>Marketplace</h2><p>Marketplace feature is coming soon.</p></div>
+  </div>
+  <div id="videos" class="page hidden">
+    <div class="card"><h2>Videos</h2><p>Video feature is coming soon.</p></div>
+  </div>
+</section>
+</div>
+
+<script>
+const SUPABASE_URL = "https://efrfzfghxzehavlucndm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_K8l9LggTtjTkwKBTqR8UHg_cNE2r2X2";
+const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let user = null;
+
+function toggleMenu(){
+  const m=document.getElementById("menu");
+  m.style.display=m.style.display==="block"?"none":"block";
+}
+
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+  document.getElementById(id)?.classList.remove("hidden");
+  document.getElementById("menu").style.display="none";
+  if(id==="home") loadPosts();
+  if(id==="profile") loadProfile();
+  if(id==="friends"){loadRequests();loadFriends();}
+}
+
+async function signup(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const name=document.getElementById("name").value.trim();
+  if(!email||!password||!name)return alert("সব তথ্য পূরণ করো");
+  const {data,error}=await db.auth.signUp({
+    email,password,
+    options:{data:{full_name:name}}
+  });
+  if(error)return alert(error.message);
+  if(data.session){
+    user=data.user;
+    await ensureProfile(name);
+    refresh();
+  }else{
+    document.getElementById("authMsg").textContent="Email confirmation করো, তারপর Login করো।";
+  }
+}
+
+async function login(){
+  const {data,error}=await db.auth.signInWithPassword({
+    email:document.getElementById("email").value.trim(),
+    password:document.getElementById("password").value
+  });
+  if(error)return alert(error.message);
+  user=data.user;
+  await ensureProfile(user.user_metadata?.full_name||"PepoLink User");
+  refresh();
+}
+
+async function logout(){
+  await db.auth.signOut();
+  user=null;
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("auth").classList.remove("hidden");
+  document.getElementById("menu").style.display="none";
+}
+
+async function ensureProfile(name){
+  const {data}=await db.from("profiles").select("id").eq("id",user.id).maybeSingle();
+  if(!data){
+    const username="user_"+user.id.slice(0,8);
+    const {error}=await db.from("profiles").insert({
+      id:user.id,username,full_name:name
+    });
+    if(error)console.log(error.message);
+  }
+}
+
+async function refresh(){
+  document.getElementById("auth").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  await loadProfile();
+  await loadPosts();
+}
+
+async function loadProfile(){
+  if(!user)return;
+  const {data,error}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
+  if(error||!data)return;
+  document.getElementById("fullName").value=data.full_name||"";
+  document.getElementById("username").value=data.username||"";
+  document.getElementById("bio").value=data.bio||"";
+  document.getElementById("myAvatar").src=data.avatar_url||"";
+}
+
+async function saveProfile(){
+  const updates={
+    full_name:document.getElementById("fullName").value.trim(),
+    username:document.getElementById("username").value.trim(),
+    bio:document.getElementById("bio").value.trim()
+  };
+  const {error}=await db.from("profiles").update(updates).eq("id",user.id);
+  if(error)return alert(error.message);
+  const file=document.getElementById("avatarFile").files[0];
+  if(file){
+    const path=user.id+"/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9.]/g,"_");
+    const {error:uploadError}=await db.storage.from("avatars").upload(path,file,{upsert:true});
+    if(uploadError)return alert(uploadError.message);
+    const {data}=db.storage.from("avatars").getPublicUrl(path);
+    const {error:updateError}=await db.from("profiles").update({avatar_url:data.publicUrl}).eq("id",user.id);
+    if(updateError)return alert(updateError.message);
+  }
+  document.getElementById("profileMsg").textContent="Profile saved successfully!";
+  loadProfile();
+}
+
+async function createPost(){
+  const content=document.getElementById("postText").value.trim();
+  if(!content)return alert("Write something first");
+  const {error}=await db.from("posts").insert({user_id:user.id,content});
+  if(error)return alert(error.message);
+  document.getElementById("postText").value="";
+  loadPosts();
+}
+
+async function loadPosts(){
+  if(!user)return;
+  const feed=document.getElementById("feed");
+  feed.innerHTML="Loading posts...";
+  const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false}).limit(50);
+  if(error){feed.textContent=error.message;return;}
+  feed.innerHTML="";
+  for(const post of data||[]){
+    const [{data:profile},{data:likes},{data:myLike},{data:comments}] = await Promise.all([
+      db.from("profiles").select("full_name,username,avatar_url").eq("id",post.user_id).maybeSingle(),
+      db.from("likes").select("id",{count:"exact"}).eq("post_id",post.id),
+      db.from("likes").select("id").eq("post_id",post.id).eq("user_id",user.id).maybeSingle(),
+      db.from("comments").select("id,content,user_id").eq("post_id",post.id).order("created_at")
+    ]);
+    const card=document.createElement("div");
+    card.className="card";
+    const head=document.createElement("div");
+    head.className="post-head";
+    const avatar=document.createElement("img");
+    avatar.className="avatar";
+    avatar.src=profile?.avatar_url||"";
+    const author=document.createElement("strong");
+    author.textContent=profile?.full_name||profile?.username||"PepoLink User";
+    head.append(avatar,author);
+    const body=document.createElement("p");
+    body.textContent=post.content||"";
+    const like=document.createElement("button");
+    like.textContent=(myLike?"❤️":"👍")+" Like ("+(likes?.length||0)+")";
+    like.onclick=()=>toggleLike(post.id,!!myLike);
+    const commentInput=document.createElement("input");
+    commentInput.placeholder="Write a comment...";
+    const commentBtn=document.createElement("button");
+    commentBtn.textContent="Comment";
+    commentBtn.onclick=()=>addComment(post.id,commentInput.value);
+    card.append(head,body,like,commentInput,commentBtn);
+    (comments||[]).forEach(c=>{
+      const p=document.createElement("p");
+      p.className="muted";
+      p.textContent=c.content;
+      card.append(p);
+    });
+    feed.append(card);
+  }
+  if(!data?.length)feed.textContent="No posts yet. Be the first to post!";
+}
+
+async function toggleLike(postId,liked){
+  if(liked){
+    await db.from("likes").delete().eq("post_id",postId).eq("user_id",user.id);
+  }else{
+    const {error}=await db.from("likes").insert({post_id:postId,user_id:user.id});
+    if(error)return alert(error.message);
+  }
+  loadPosts();
+}
+
+async function addComment(postId,content){
+  if(!content.trim())return;
+  const {error}=await db.from("comments").insert({
+    post_id:postId,user_id:user.id,content:content.trim()
+  });
+  if(error)return alert(error.message);
+  loadPosts();
+}
+
+async function searchFriends(){
+  const q=document.getElementById("friendSearch").value.trim();
+  if(!q)return;
+  const {data,error}=await db.from("profiles").select("id,username,full_name").ilike("username","%"+q+"%").neq("id",user.id).limit(20);
+  if(error)return alert(error.message);
+  const box=document.getElementById("friendResults");
+  box.innerHTML="";
+  (data||[]).forEach(p=>{
+    const div=document.createElement("div");
+    div.className="card";
+    const name=document.createElement("strong");
+    name.textContent=p.full_name+" (@"+p.username+") ";
+    const btn=document.createElement("button");
+    btn.textContent="Add Friend";
+    btn.onclick=()=>sendRequest(p.id);
+    div.append(name,btn);
+    box.append(div);
+  });
+  if(!data?.length)box.textContent="No users found";
+}
+
+async function sendRequest(receiver){
+  const {error}=await db.from("friend_requests").insert({
+    sender_id:user.id,receiver_id:receiver
+  });
+  if(error)return alert(error.message);
+  alert("Friend request sent!");
+}
+
+async function loadRequests(){
+  const {data,error}=await db.from("friend_requests").select("*").eq("receiver_id",user.id).eq("status","pending");
+  const box=document.getElementById("requests");
+  box.innerHTML="";
+  if(error){box.textContent=error.message;return;}
+  for(const r of data||[]){
+    const {data:p}=await db.from("profiles").select("username,full_name").eq("id",r.sender_id).maybeSingle();
+    const div=document.createElement("div");
+    div.className="card";
+    div.textContent=(p?.full_name||p?.username||"User")+" ";
+    const yes=document.createElement("button");
+    yes.textContent="Accept";
+    yes.onclick=()=>respondRequest(r.id,"accepted");
+    const no=document.createElement("button");
+    no.textContent="Reject";
+    no.onclick=()=>respondRequest(r.id,"rejected");
+    div.append(yes,no);
+    box.append(div);
+  }
+  if(!data?.length)box.textContent="No new requests";
+}
+
+async function respondRequest(id,status){
+  const {error}=await db.from("friend_requests").update({status}).eq("id",id);
+  if(error)return alert(error.message);
+  loadRequests();loadFriends();
+}
+
+async function loadFriends(){
+  const {data,error}=await db.from("friend_requests").select("*").eq("status","accepted").or("sender_id.eq."+user.id+",receiver_id.eq."+user.id);
+  const box=document.getElementById("myFriends");
+  box.innerHTML="";
+  if(error){box.textContent=error.message;return;}
+  for(const r of data||[]){
+    const friendId=r.sender_id===user.id?r.receiver_id:r.sender_id;
+    const {data:p}=await db.from("profiles").select("full_name,username").eq("id",friendId).maybeSingle();
+    const div=document.createElement("p");
+    div.textContent=p?.full_name||p?.username||"Friend";
+    box.append(div);
+  }
+  if(!data?.length)box.textContent="No friends yet";
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+  user=session?.user||null;
+  if(user)refresh();
+  else{
+    document.getElementById("app").classList.add("hidden");
+    document.getElementById("auth").classList.remove("hidden");
+  }
+});
+
+(async()=>{
+  const {data}=await db.auth.getSession();
+  user=data.session?.user||null;
+  if(user)refresh();
+})();
+</script>
+</body>
+</html>
+
