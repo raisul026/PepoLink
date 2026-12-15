@@ -324,7 +324,31 @@ async function loadPosts(){
   }
 
   card.append(media);
-} card.append(head,body,like,commentInput,commentBtn);
+} card.append(head,body,like);
+
+const save=document.createElement("button");
+save.textContent="🔖 Save";
+save.onclick=()=>toggleSaved(post.id,false);
+
+const share=document.createElement("button");
+share.textContent="↗ Share";
+share.onclick=()=>sharePost(post);
+
+card.append(save,share);
+
+if(post.user_id===user.id){
+  const edit=document.createElement("button");
+  edit.textContent="✏️ Edit";
+  edit.onclick=()=>editPost(post);
+
+  const del=document.createElement("button");
+  del.textContent="🗑 Delete";
+  del.onclick=()=>deletePost(post.id);
+
+  card.append(edit,del);
+}
+
+card.append(commentInput,commentBtn);
     (comments||[]).forEach(c=>{
       const p=document.createElement("p");
       p.className="muted";
