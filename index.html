@@ -428,6 +428,15 @@ db.auth.onAuthStateChange((event,session)=>{
   user=data.session?.user||null;
   if(user)refresh();
 })();
+const postBox = document.getElementById("postText");
+
+if(postBox && !document.getElementById("postFile")){
+  const uploadInput = document.createElement("input");
+  uploadInput.type = "file";
+  uploadInput.id = "postFile";
+  uploadInput.accept = "image/*,video/*";
+  postBox.insertAdjacentElement("afterend", uploadInput);
+}
 </script>
 </body>
 </html>
