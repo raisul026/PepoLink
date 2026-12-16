@@ -3,1284 +3,284 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PepoLink - Connect the World</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090f">
+<title>PEOLINK</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f0f2f5;font-family:Arial,sans-serif;color:#202124}
-header{background:#1877f2;color:white;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
-.logo{font-size:25px;font-weight:bold}
-button{border:0;padding:11px 15px;border-radius:8px;background:#1877f2;color:white;font-weight:bold;cursor:pointer}
-input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px;font-size:15px}
-.container{max-width:650px;margin:18px auto;padding:0 12px}
-.card{background:white;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 1px 4px #ddd}
-.hidden{display:none!important}
-nav{display:flex;gap:8px;overflow:auto;padding:10px;background:white}
-nav button{white-space:nowrap}
-.post-head{display:flex;align-items:center;gap:10px}
-.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#ddd}
-.post-image{width:100%;border-radius:9px;margin-top:10px}
-.muted{color:#65676b;font-size:13px}
-.menu{display:none;background:white;padding:12px;position:absolute;right:10px;top:58px;border-radius:10px;box-shadow:0 2px 10px #aaa;min-width:190px}
-.menu button{display:block;width:100%;margin:5px 0;text-align:left}
+body{margin:0;background:#09090f;color:white;font-family:Arial,sans-serif}
+header{height:60px;background:#11111b;display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:sticky;top:0;z-index:5}
+.logo{font-size:25px;font-weight:900;color:#ff315d}
+button{cursor:pointer;border:0;color:white}
+.page{display:none;padding:12px;padding-bottom:90px;max-width:650px;margin:auto}
+.page.active{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;background:#171722;display:flex;justify-content:space-around;padding:12px 0;z-index:10}
+nav button{background:none;font-size:12px;color:#bbb}
+nav button b{display:block;font-size:21px;margin-bottom:4px}
+nav button.active{color:#ff315d}
+.card{background:#191923;border-radius:15px;padding:16px;margin:12px 0}
+.field{width:100%;padding:13px;margin:8px 0;background:#252531;border:1px solid #444;color:white;border-radius:9px}
+.primary{background:#ff315d;padding:13px;border-radius:9px;width:100%;font-weight:bold}
+.secondary{background:#30303d;padding:10px;border-radius:9px}
+.feedcard{height:calc(100dvh - 145px);min-height:450px;max-height:800px;position:relative;background:linear-gradient(140deg,#38243f,#11111b);border-radius:17px;overflow:hidden;margin:8px 0}
+.feedcard video{width:100%;height:100%;object-fit:contain;background:#000}
+.feedcontent{position:absolute;bottom:18px;left:15px;right:75px;text-shadow:0 2px 5px black}
+.feedactions{position:absolute;right:12px;bottom:65px;display:grid;gap:17px;text-align:center}
+.feedactions button{background:#292936cc;border-radius:50%;width:45px;height:45px;font-size:20px}
+.feedactions small{display:block}
+.username{font-weight:bold;margin-bottom:8px}
+.profile{text-align:center;padding:22px}
+.avatar{width:75px;height:75px;border-radius:50%;margin:auto;background:linear-gradient(130deg,#ff315d,#24d7df);display:grid;place-items:center;font-size:30px;font-weight:bold}
+.stats{display:flex;justify-content:center;gap:35px;margin:20px}
+.stats b{display:block;font-size:20px}
+.videoGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.videoGrid video{width:100%;aspect-ratio:3/4;object-fit:cover;background:#222}
+.comment{padding:12px;border-bottom:1px solid #333}
+#modal{display:none;position:fixed;inset:0;background:#000c;z-index:20;align-items:flex-end}
+#modal .card{width:100%;max-width:600px;margin:auto auto 0;max-height:80vh;overflow:auto}
+.muted{color:#aaa;font-size:13px}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">PepoLink</div>
-  <button onclick="toggleMenu()">☰ Menu</button>
-  <div id="menu" class="menu">
-    <button onclick="showPage('home')">🏠 Home</button>
-    <button onclick="showPage('profile')">👤 Profile</button>
-    <button onclick="showPage('friends')">👥 Friends</button>
-    <button onclick="showPage('messages')">💬 Messages</button>
-    <button onclick="showPage('notifications')">🔔 Notifications</button>
-    <button onclick="showPage('marketplace')">🛒 Marketplace</button>
-    <button onclick="showPage('videos')">▶ Videos</button>
-    <button onclick="logout()">Log out</button>
-  </div>
+<div class="logo">PEOLINK</div>
+<button onclick="go('search')" class="secondary">⌕ Search</button>
 </header>
 
-<div class="container">
-
-<section id="auth" class="card">
-  <h2>Welcome to PepoLink</h2>
-  <div id="signupFields">
-    <input id="name" placeholder="Your full name">
-  </div>
-  <input id="email" type="email" placeholder="Email address">
-  <input id="password" type="password" placeholder="Password">
-  <button onclick="signup()">Create Account</button>
-  <button onclick="login()">Log In</button>
-  <p id="authMsg" class="muted"></p>
+<section id="home" class="page active">
+<div id="feed"></div>
 </section>
 
-<section id="app" class="hidden">
-  <nav>
-    <button onclick="showPage('home')">Home</button>
-    <button onclick="showPage('profile')">Profile</button>
-    <button onclick="showPage('friends')">Friends</button>
-  </nav>
-
-  <div id="home" class="page">
-    <div class="card">
-      <h3>Create a post</h3>
-      <textarea id="postText" placeholder="What's on your mind?"></textarea>
-      <button onclick="createPost()">Post</button>
-    </div>
-    <div id="feed"></div>
-  </div>
-
-  <div id="profile" class="page hidden">
-    <div class="card">
-      <h2>My Profile</h2>
-      <img id="myAvatar" class="avatar" src="">
-      <input id="avatarFile" type="file" accept="image/*">
-      <input id="fullName" placeholder="Full name">
-      <input id="username" placeholder="Username">
-      <textarea id="bio" placeholder="Write your bio"></textarea>
-      <button onclick="saveProfile()">Save Profile</button>
-      <p id="profileMsg"></p>
-    </div>
-  </div>
-
-  <div id="friends" class="page hidden">
-    <div class="card">
-      <h2>Find Friends</h2>
-      <input id="friendSearch" placeholder="Search username">
-      <button onclick="searchFriends()">Search</button>
-      <div id="friendResults"></div>
-    </div>
-    <div class="card">
-      <h3>Friend Requests</h3>
-      <div id="requests"></div>
-    </div>
-    <div class="card">
-      <h3>My Friends</h3>
-      <div id="myFriends"></div>
-    </div>
-  </div>
-
-  <div id="messages" class="page hidden">
-    <div class="card"><h2>Messages</h2><p>Messaging feature is coming soon.</p></div>
-  </div>
-  <div id="notifications" class="page hidden">
-    <div class="card"><h2>Notifications</h2><p>Notifications feature is coming soon.</p></div>
-  </div>
-  <div id="marketplace" class="page hidden">
-    <div class="card"><h2>Marketplace</h2><p>Marketplace feature is coming soon.</p></div>
-  </div>
-  <div id="videos" class="page hidden">
-    <div class="card"><h2>Videos</h2><p>Video feature is coming soon.</p></div>
-  </div>
+<section id="search" class="page">
+<div class="card">
+<h2>Discover</h2>
+<input class="field" id="searchInput" placeholder="Search creators or videos..." oninput="searchVideos()">
+<div id="searchResults"></div>
+</div>
 </section>
+
+<section id="create" class="page">
+<div class="card">
+<h2>＋ Create Video</h2>
+<input class="field" id="videoFile" type="file" accept="video/*">
+<textarea class="field" id="caption" placeholder="Write your caption..."></textarea>
+<button class="primary" onclick="uploadVideo()">POST VIDEO</button>
+<p class="muted">Select a video from your phone.</p>
+</div>
+</section>
+
+<section id="inbox" class="page">
+<div class="card">
+<h2>♡ Inbox & Notifications</h2>
+<div id="notifications"><p class="muted">Welcome to PEOLINK!</p></div>
+</div>
+<div class="card">
+<h3>Messages</h3>
+<p class="muted">Messaging will be available after connecting the online backend.</p>
+</div>
+</section>
+
+<section id="profile" class="page">
+<div class="card profile">
+<div class="avatar">P</div>
+<h2 id="profileName">PEOLINK Creator</h2>
+<p class="muted" id="handle">@peolink</p>
+<div class="stats">
+<div><b id="postCount">0</b>Videos</div>
+<div><b id="followers">0</b>Followers</div>
+<div><b id="following">0</b>Following</div>
+</div>
+<button class="secondary" onclick="editProfile()">Edit Profile</button>
+</div>
+<div class="card">
+<h3>My Videos</h3>
+<div id="myVideos" class="videoGrid"></div>
+</div>
+<button class="secondary" onclick="logout()">Log out</button>
+</section>
+
+<section id="auth" class="page">
+<div class="card">
+<h2>Welcome to PEOLINK</h2>
+<input class="field" id="authName" placeholder="Your name">
+<input class="field" id="authEmail" type="email" placeholder="Email address">
+<button class="primary" onclick="login()">Continue</button>
+<p class="muted">Demo profile: this is not a secure online account system.</p>
+</div>
+</section>
+
+<nav>
+<button class="active" onclick="go('home',this)"><b>⌂</b>Home</button>
+<button onclick="go('search',this)"><b>⌕</b>Discover</button>
+<button onclick="go('create',this)"><b>＋</b>Create</button>
+<button onclick="go('inbox',this)"><b>♡</b>Inbox</button>
+<button onclick="go('profile',this)"><b>◉</b>Profile</button>
+</nav>
+
+<div id="modal">
+<div class="card">
+<h3>Comments</h3>
+<div id="commentsList"></div>
+<input id="commentText" class="field" placeholder="Write a comment...">
+<button class="primary" onclick="sendComment()">Send</button>
+<button class="secondary" style="width:100%;margin-top:8px" onclick="closeComments()">Close</button>
+</div>
 </div>
 
 <script>
-const SUPABASE_URL = "https://efrfzfghxzehavlucndm.supabase.co";
-const SUPABASE_KEY = "sb_publishable_K8l9LggTtjTkwKBTqR8UHg_cNE2r2X2";
-const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let user = null;
+let posts=[];
+let currentUser=localStorage.getItem('peolink_user')||'PEOLINK Creator';
+let following=new Set(JSON.parse(localStorage.getItem('peolink_following')||'[]'));
+let commentIndex=0;
+let currentIndex=0;
 
-function toggleMenu(){
-  const m=document.getElementById("menu");
-  m.style.display=m.style.display==="block"?"none":"block";
+function save(){
+try{
+localStorage.setItem('peolink_posts',JSON.stringify(posts.map(p=>({...p,url:''}))));
+localStorage.setItem('peolink_user',currentUser);
+localStorage.setItem('peolink_following',JSON.stringify([...following]));
+}catch(e){}
 }
 
-function showPage(id){
-  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
-  document.getElementById(id)?.classList.remove("hidden");
-  document.getElementById("menu").style.display="none";
-  if(id==="home") loadPosts();
-  if(id==="profile") loadProfile();
-  if(id==="friends"){loadRequests();loadFriends();}
+function load(){
+try{
+let old=JSON.parse(localStorage.getItem('peolink_posts')||'[]');
+posts=old.map(p=>({...p,url:'',comments:p.comments||[]}));
+}catch(e){posts=[]}
 }
 
-async function signup(){
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-  const name=document.getElementById("name").value.trim();
-  if(!email||!password||!name)return alert("সব তথ্য পূরণ করো");
-  const {data,error}=await db.auth.signUp({
-    email,password,
-    options:{data:{full_name:name}}
-  });
-  if(error)return alert(error.message);
-  if(data.session){
-    user=data.user;
-    await ensureProfile(name);
-    refresh();
-  }else{
-    document.getElementById("authMsg").textContent="Email confirmation করো, তারপর Login করো।";
-  }
+function go(id,btn){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+if(btn)btn.classList.add('active');
+if(id==='home')render();
+if(id==='profile')renderProfile();
 }
 
-async function login(){
-  const {data,error}=await db.auth.signInWithPassword({
-    email:document.getElementById("email").value.trim(),
-    password:document.getElementById("password").value
-  });
-  if(error)return alert(error.message);
-  user=data.user;
-  await ensureProfile(user.user_metadata?.full_name||"PepoLink User");
-  refresh();
+function render(){
+let feed=document.getElementById('feed');
+feed.innerHTML='';
+if(!posts.length){
+feed.innerHTML='<div class="card" style="text-align:center;margin-top:40px"><h1 class="logo">PEOLINK</h1><h3>Your Video. Your World.</h3><p class="muted">Upload your first video to get started!</p><button class="primary" onclick="go(\'create\')">Create Video</button></div>';
+return;
 }
-
-async function logout(){
-  await db.auth.signOut();
-  user=null;
-  document.getElementById("app").classList.add("hidden");
-  document.getElementById("auth").classList.remove("hidden");
-  document.getElementById("menu").style.display="none";
+posts.forEach((p,i)=>{
+let div=document.createElement('div');
+div.className='feedcard';
+if(p.url){
+let v=document.createElement('video');
+v.src=p.url;v.controls=true;v.loop=true;v.playsInline=true;
+div.appendChild(v);
+}else{
+div.innerHTML='<div style="height:100%;display:grid;place-items:center;text-align:center"><h1 class="logo">PEOLINK</h1></div>';
 }
-
-async function ensureProfile(name){
-  const {data}=await db.from("profiles").select("id").eq("id",user.id).maybeSingle();
-  if(!data){
-    const username="user_"+user.id.slice(0,8);
-    const {error}=await db.from("profiles").insert({
-      id:user.id,username,full_name:name
-    });
-    if(error)console.log(error.message);
-  }
-}
-
-async function refresh(){
-  document.getElementById("auth").classList.add("hidden");
-  document.getElementById("app").classList.remove("hidden");
-  await loadProfile();
-  await loadPosts();
-}
-
-async function loadProfile(){
-  if(!user)return;
-  const {data,error}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
-  if(error||!data)return;
-  document.getElementById("fullName").value=data.full_name||"";
-  document.getElementById("username").value=data.username||"";
-  document.getElementById("bio").value=data.bio||"";
-  document.getElementById("myAvatar").src=data.avatar_url||"";
-}
-
-async function saveProfile(){
-  const updates={
-    full_name:document.getElementById("fullName").value.trim(),
-    username:document.getElementById("username").value.trim(),
-    bio:document.getElementById("bio").value.trim()
-  };
-  const {error}=await db.from("profiles").update(updates).eq("id",user.id);
-  if(error)return alert(error.message);
-  const file=document.getElementById("avatarFile").files[0];
-  if(file){
-    const path=user.id+"/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9.]/g,"_");
-    const {error:uploadError}=await db.storage.from("avatars").upload(path,file,{upsert:true});
-    if(uploadError)return alert(uploadError.message);
-    const {data}=db.storage.from("avatars").getPublicUrl(path);
-    const {error:updateError}=await db.from("profiles").update({avatar_url:data.publicUrl}).eq("id",user.id);
-    if(updateError)return alert(updateError.message);
-  }
-  document.getElementById("profileMsg").textContent="Profile saved successfully!";
-  loadProfile();
-}
-async function createPost(){
-  const content = document.getElementById("postText").value.trim();
-  const fileInput = document.getElementById("postFile");
-  const file = fileInput?.files[0];
-
-  if(!content && !file){
-    return alert("Write something or select a photo/video");
-  }
-
-  let media_url = null;
-  let media_type = null;
-
-  if(file){
-    if(file.size > 50 * 1024 * 1024){
-      return alert("File size must be under 50 MB");
-    }
-
-    media_type = file.type.startsWith("video/") ? "video" : "image";
-
-    if(!file.type.startsWith("image/") && !file.type.startsWith("video/")){
-      return alert("Only images and videos allowed");
-    }
-
-    const path = user.id + "/" + Date.now() + "_" +
-      file.name.replace(/[^a-zA-Z0-9.]/g,"_");
-
-    const {error:uploadError} = await db.storage
-      .from("posts")
-      .upload(path,file);
-
-    if(uploadError) return alert(uploadError.message);
-
-    const {data} = db.storage.from("posts").getPublicUrl(path);
-    media_url = data.publicUrl;
-  }
-
-  const {error} = await db.from("posts").insert({
-    user_id:user.id,
-    content,
-    media_url,
-    media_type
-  });
-
-  if(error) return alert(error.message);
-
-  document.getElementById("postText").value="";
-  if(fileInput) fileInput.value="";
-
-  alert("Post published successfully!");
-  loadPosts();
-}
-
-
-async function loadPosts(){
-  if(!user)return;
-  const feed=document.getElementById("feed");
-  feed.innerHTML="Loading posts...";
-  const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false}).limit(50);
-  if(error){feed.textContent=error.message;return;}
-  feed.innerHTML="";
-  for(const post of data||[]){
-    const [{data:profile},{data:likes},{data:myLike},{data:comments}] = await Promise.all([
-      db.from("profiles").select("full_name,username,avatar_url").eq("id",post.user_id).maybeSingle(),
-      db.from("likes").select("id",{count:"exact"}).eq("post_id",post.id),
-      db.from("likes").select("id").eq("post_id",post.id).eq("user_id",user.id).maybeSingle(),
-      db.from("comments").select("id,content,user_id").eq("post_id",post.id).order("created_at")
-    ]);
-    const card=document.createElement("div");
-    card.className="card";
-    const head=document.createElement("div");
-    head.className="post-head";
-    const avatar=document.createElement("img");
-    avatar.className="avatar";
-    avatar.src=profile?.avatar_url||"";
-    const author=document.createElement("strong");
-    author.textContent=profile?.full_name||profile?.username||"PepoLink User";
-    head.append(avatar,author);
-    const body=document.createElement("p");
-    body.textContent=post.content||"";
-    const like=document.createElement("button");
-    like.textContent=(myLike?"❤️":"👍")+" Like ("+(likes?.length||0)+")";
-    like.onclick=()=>toggleLike(post.id,!!myLike);
-    const commentInput=document.createElement("input");
-    commentInput.placeholder="Write a comment...";
-    const commentBtn=document.createElement("button");
-    commentBtn.textContent="Comment";
-    commentBtn.onclick=()=>addComment(post.id,commentInput.value);
-   if(post.media_url){
-  const media = document.createElement(
-    post.media_type === "video" ? "video" : "img"
-  );
-  media.src = post.media_url;
-  media.className = "post-image";
-
-  if(post.media_type === "video"){
-    media.controls = true;
-    media.playsInline = true;
-  }
-
-  card.append(media);
-} card.append(head,body,like);
-
-const save=document.createElement("button");
-save.textContent="🔖 Save";
-save.onclick=()=>toggleSaved(post.id,false);
-
-const share=document.createElement("button");
-share.textContent="↗ Share";
-share.onclick=()=>sharePost(post);
-
-card.append(save,share);
-
-if(post.user_id===user.id){
-  const edit=document.createElement("button");
-  edit.textContent="✏️ Edit";
-  edit.onclick=()=>editPost(post);
-
-  const del=document.createElement("button");
-  del.textContent="🗑 Delete";
-  del.onclick=()=>deletePost(post.id);
-
-  card.append(edit,del);
-}
-
-card.append(commentInput,commentBtn);
-    (comments||[]).forEach(c=>{
-      const p=document.createElement("p");
-      p.className="muted";
-      p.textContent=c.content;
-      card.append(p);
-    });
-    feed.append(card);
-  }
-  if(!data?.length)feed.textContent="No posts yet. Be the first to post!";
-}
-
-async function toggleLike(postId,liked){
-  if(liked){
-    await db.from("likes").delete().eq("post_id",postId).eq("user_id",user.id);
-  }else{
-    const {error}=await db.from("likes").insert({post_id:postId,user_id:user.id});
-    if(error)return alert(error.message);
-  }
-  loadPosts();
-}
-
-async function addComment(postId,content){
-  if(!content.trim())return;
-  const {error}=await db.from("comments").insert({
-    post_id:postId,user_id:user.id,content:content.trim()
-  });
-  if(error)return alert(error.message);
-  loadPosts();
-}
-
-async function searchFriends(){
-  const q=document.getElementById("friendSearch").value.trim();
-  if(!q)return;
-  const {data,error}=await db.from("profiles").select("id,username,full_name").ilike("username","%"+q+"%").neq("id",user.id).limit(20);
-  if(error)return alert(error.message);
-  const box=document.getElementById("friendResults");
-  box.innerHTML="";
-  (data||[]).forEach(p=>{
-    const div=document.createElement("div");
-    div.className="card";
-    const name=document.createElement("strong");
-    name.textContent=p.full_name+" (@"+p.username+") ";
-    const btn=document.createElement("button");
-    btn.textContent="Add Friend";
-    btn.onclick=()=>sendRequest(p.id);
-    div.append(name,btn);
-    box.append(div);
-  });
-  if(!data?.length)box.textContent="No users found";
-}
-
-async function sendRequest(receiver){
-  const {error}=await db.from("friend_requests").insert({
-    sender_id:user.id,receiver_id:receiver
-  });
-  if(error)return alert(error.message);
-  alert("Friend request sent!");
-}
-
-async function loadRequests(){
-  const {data,error}=await db.from("friend_requests").select("*").eq("receiver_id",user.id).eq("status","pending");
-  const box=document.getElementById("requests");
-  box.innerHTML="";
-  if(error){box.textContent=error.message;return;}
-  for(const r of data||[]){
-    const {data:p}=await db.from("profiles").select("username,full_name").eq("id",r.sender_id).maybeSingle();
-    const div=document.createElement("div");
-    div.className="card";
-    div.textContent=(p?.full_name||p?.username||"User")+" ";
-    const yes=document.createElement("button");
-    yes.textContent="Accept";
-    yes.onclick=()=>respondRequest(r.id,"accepted");
-    const no=document.createElement("button");
-    no.textContent="Reject";
-    no.onclick=()=>respondRequest(r.id,"rejected");
-    div.append(yes,no);
-    box.append(div);
-  }
-  if(!data?.length)box.textContent="No new requests";
-}
-
-async function respondRequest(id,status){
-  const {error}=await db.from("friend_requests").update({status}).eq("id",id);
-  if(error)return alert(error.message);
-  loadRequests();loadFriends();
-}
-
-async function loadFriends(){
-  const {data,error}=await db.from("friend_requests").select("*").eq("status","accepted").or("sender_id.eq."+user.id+",receiver_id.eq."+user.id);
-  const box=document.getElementById("myFriends");
-  box.innerHTML="";
-  if(error){box.textContent=error.message;return;}
-  for(const r of data||[]){
-    const friendId=r.sender_id===user.id?r.receiver_id:r.sender_id;
-    const {data:p}=await db.from("profiles").select("full_name,username").eq("id",friendId).maybeSingle();
-    const div=document.createElement("p");
-    div.textContent=p?.full_name||p?.username||"Friend";
-    box.append(div);
-  }
-  if(!data?.length)box.textContent="No friends yet";
-}
-
-db.auth.onAuthStateChange((event,session)=>{
-  user=session?.user||null;
-  if(user)refresh();
-  else{
-    document.getElementById("app").classList.add("hidden");
-    document.getElementById("auth").classList.remove("hidden");
-  }
+let info=document.createElement('div');
+info.className='feedcontent';
+info.innerHTML='<div class="username">@'+escapeHTML(p.creator)+'</div><div>'+escapeHTML(p.caption)+'</div>';
+div.appendChild(info);
+let actions=document.createElement('div');
+actions.className='feedactions';
+actions.innerHTML='<div><button>♥</button><small>'+p.likes+'</small></div><div><button>●</button><small>'+p.comments.length+'</small></div><div><button>＋</button><small>Follow</small></div><button>↗</button>';
+let buttons=actions.querySelectorAll('button');
+buttons[0].onclick=()=>{p.likes++;save();render()};
+buttons[1].onclick=()=>openComments(i);
+buttons[2].onclick=()=>follow(p.creator);
+buttons[3].onclick=()=>sharePost(p);
+div.appendChild(actions);
+feed.appendChild(div);
 });
-
-(async()=>{
-  const {data}=await db.auth.getSession();
-  user=data.session?.user||null;
-  if(user)refresh();
-})();
-const postBox = document.getElementById("postText");
-
-if(postBox && !document.getElementById("postFile")){
-  const uploadInput = document.createElement("input");
-  uploadInput.type = "file";
-  uploadInput.id = "postFile";
-  uploadInput.accept = "image/*,video/*";
-  postBox.insertAdjacentElement("afterend", uploadInput);
 }
 
-/* PEPO LINK FEATURE UPDATE */
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 
-(function(){
-
-// Add new menu options
-const menu = document.getElementById("menu");
-
-["Saved Posts","Groups"].forEach(name=>{
-  const id=name==="Saved Posts"?"saved":"groups";
-  if(document.getElementById(id)) return;
-
-  const btn=document.createElement("button");
-  btn.textContent="📌 "+name;
-  btn.onclick=()=>showExtraPage(id);
-  menu.insertBefore(btn,menu.lastElementChild);
-
-  const page=document.createElement("div");
-  page.id=id;
-  page.className="page hidden";
-  page.innerHTML=`
-    <div class="card">
-      <h2>${name}</h2>
-      <div id="${id}Content">Loading...</div>
-    </div>`;
-  document.getElementById("app").append(page);
+function uploadVideo(){
+let file=document.getElementById('videoFile').files[0];
+if(!file){alert('Please select a video');return}
+let url=URL.createObjectURL(file);
+posts.unshift({
+creator:currentUser.replace(/\s/g,'').toLowerCase(),
+caption:document.getElementById('caption').value||'New video on PEOLINK',
+url:url,likes:0,comments:[]
 });
-
-// Add marketplace notice
-const market=document.getElementById("marketplace");
-if(market){
-  market.innerHTML=`
-  <div class="card">
-    <h2>🛒 Marketplace</h2>
-    <p>Marketplace coming soon.</p>
-  </div>`;
+document.getElementById('caption').value='';
+document.getElementById('videoFile').value='';
+save();go('home');
+alert('Video added!');
 }
 
-window.showExtraPage=async function(id){
-  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
-  document.getElementById(id).classList.remove("hidden");
-  menu.style.display="none";
-
-  if(id==="saved") loadSavedPosts();
-  if(id==="groups") loadGroups();
-};
-
-// Edit post
-window.editPost=async function(post){
-  const text=prompt("Edit your post:",post.content||"");
-  if(text===null)return;
-
-  const {error}=await db.from("posts")
-    .update({content:text.trim()})
-    .eq("id",post.id)
-    .eq("user_id",user.id);
-
-  if(error)return alert(error.message);
-  loadPosts();
-};
-
-// Delete post
-window.deletePost=async function(id){
-  if(!confirm("Delete this post?"))return;
-
-  const {error}=await db.from("posts")
-    .delete().eq("id",id).eq("user_id",user.id);
-
-  if(error)return alert(error.message);
-  loadPosts();
-};
-
-// Share post
-window.sharePost=async function(post){
-  const url=location.href.split("?")[0]+"?post="+post.id;
-
-  if(navigator.share){
-    try{
-      await navigator.share({
-        title:"PepoLink",
-        text:post.content||"See this post",
-        url:url
-      });
-    }catch(e){}
-  }else{
-    try{
-      await navigator.clipboard.writeText(url);
-      alert("Post link copied!");
-    }catch(e){
-      prompt("Copy post link:",url);
-    }
-  }
-};
-
-// Save / unsave post
-window.toggleSaved=async function(id,saved){
-  let result;
-
-  if(saved){
-    result=await db.from("saved_posts")
-      .delete().eq("post_id",id).eq("user_id",user.id);
-  }else{
-    result=await db.from("saved_posts")
-      .insert({post_id:id,user_id:user.id});
-  }
-
-  if(result.error)return alert(result.error.message);
-  loadPosts();
-};
-
-// Show saved posts
-window.loadSavedPosts=async function(){
-  const box=document.getElementById("savedContent");
-  box.textContent="Loading...";
-
-  const {data,error}=await db.from("saved_posts")
-    .select("post_id,posts(*)")
-    .eq("user_id",user.id);
-
-  if(error){box.textContent=error.message;return;}
-
-  box.innerHTML="";
-
-  (data||[]).forEach(item=>{
-    const p=item.posts;
-    if(!p)return;
-
-    const card=document.createElement("div");
-    card.className="card";
-
-    const text=document.createElement("p");
-    text.textContent=p.content||"Media post";
-    card.append(text);
-
-    if(p.media_url){
-      const media=document.createElement(
-        p.media_type==="video"?"video":"img"
-      );
-      media.src=p.media_url;
-      media.className="post-image";
-      if(p.media_type==="video")media.controls=true;
-      card.append(media);
-    }
-
-    const remove=document.createElement("button");
-    remove.textContent="Remove Saved";
-    remove.onclick=async()=>{
-      await db.from("saved_posts")
-        .delete().eq("post_id",p.id).eq("user_id",user.id);
-      loadSavedPosts();
-    };
-
-    card.append(remove);
-    box.append(card);
-  });
-
-  if(!data?.length)box.textContent="No saved posts.";
-};
-
-// Groups
-window.loadGroups=async function(){
-  const box=document.getElementById("groupsContent");
-  box.textContent="Loading...";
-
-  const {data,error}=await db.from("groups")
-    .select("*").order("created_at",{ascending:false});
-
-  if(error){box.textContent=error.message;return;}
-
-  box.innerHTML="";
-
-  const create=document.createElement("button");
-  create.textContent="＋ Create Group";
-
-  create.onclick=async()=>{
-    const name=prompt("Group name?");
-    if(!name?.trim())return;
-
-    const {data:g,error}=await db.from("groups")
-      .insert({name:name.trim(),created_by:user.id})
-      .select().single();
-
-    if(error)return alert(error.message);
-
-    const {error:joinError}=await db.from("group_members")
-      .insert({group_id:g.id,user_id:user.id});
-
-    if(joinError)return alert(joinError.message);
-
-    loadGroups();
-  };
-
-  box.append(create);
-
-  (data||[]).forEach(g=>{
-    const row=document.createElement("div");
-    row.className="card";
-
-    const title=document.createElement("strong");
-    title.textContent=g.name;
-
-    const join=document.createElement("button");
-    join.textContent="Join";
-
-    join.onclick=async()=>{
-      const {error}=await db.from("group_members")
-        .insert({group_id:g.id,user_id:user.id});
-
-      if(error && error.code!=="23505")
-        return alert(error.message);
-
-      alert("Joined successfully!");
-    };
-
-    row.append(title,join);
-    box.append(row);
-  });
-};
-
-// Comment reply
-window.replyComment=async function(postId,parentId){
-  const text=prompt("Write your reply:");
-  if(!text?.trim())return;
-
-  const {error}=await db.from("comments").insert({
-    post_id:postId,
-    parent_id:parentId,
-    user_id:user.id,
-    content:text.trim()
-  });
-
-  if(error)return alert(error.message);
-  loadPosts();
-};
-
-})();
-
-window.toggleSaved = async function(id, saved) {
-  const oldPosition = window.scrollY;
-
-  let result;
-
-  if(saved) {
-    result = await db.from("saved_posts")
-      .delete()
-      .eq("post_id", id)
-      .eq("user_id", user.id);
-  } else {
-    result = await db.from("saved_posts")
-      .insert({
-        post_id: id,
-        user_id: user.id
-      });
-  }
-
-  if(result.error) {
-    return alert(result.error.message);
-  }
-
-  
-
-  requestAnimationFrame(() => {
-    window.scrollTo(0, oldPosition);
-  });
-};
-
-/* PE POLINK NEW FEATURES */
-
-window.loadNotifications = async function(){
-  const box = document.getElementById("notifications");
-  if(!user) return;
-
-  box.innerHTML = '<div class="card"><h2>🔔 Notifications</h2><p>Loading...</p></div>';
-
-  const {data,error} = await db.from("notifications")
-    .select("*")
-    .eq("user_id",user.id)
-    .order("created_at",{ascending:false})
-    .limit(50);
-
-  if(error){
-    box.textContent = error.message;
-    return;
-  }
-
-  box.innerHTML = '<div class="card"><h2>🔔 Notifications</h2></div>';
-
-  if(!data.length){
-    box.innerHTML += '<div class="card">No notifications yet.</div>';
-    return;
-  }
-
-  for(const n of data){
-    const card = document.createElement("div");
-    card.className = "card";
-    card.textContent = n.message;
-
-    if(!n.is_read){
-      card.style.borderLeft = "4px solid #1877f2";
-      await db.from("notifications")
-        .update({is_read:true}).eq("id",n.id);
-    }
-
-    box.append(card);
-  }
-};
-
-window.notifyUser = async function(receiver,type,message,postId=null){
-  if(!receiver || receiver===user.id) return;
-
-  const {error} = await db.from("notifications").insert({
-    user_id:receiver,
-    actor_id:user.id,
-    type,
-    message,
-    post_id:postId
-  });
-
-  if(error) console.log(error.message);
-};
-
-// Messenger
-window.openChat = async function(friendId){
-  const box = document.getElementById("messages");
-  box.innerHTML = `
-    <div class="card">
-      <h2>💬 Messenger</h2>
-      <div id="chatMessages"></div>
-      <input id="chatText" placeholder="Write a message...">
-      <button onclick="sendChat('${friendId}')">Send</button>
-    </div>`;
-
-  window.currentChat = friendId;
-  await loadChat();
-};
-
-window.loadChat = async function(){
-  const box = document.getElementById("chatMessages");
-  if(!box || !window.currentChat) return;
-
-  const friendId = window.currentChat;
-
-  const {data,error} = await db.from("messages")
-    .select("*")
-    .or(
-      `and(sender_id.eq.${user.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${user.id})`
-    )
-    .order("created_at");
-
-  if(error){
-    box.textContent = error.message;
-    return;
-  }
-
-  box.innerHTML = "";
-
-  (data||[]).forEach(m=>{
-    const p = document.createElement("p");
-    p.textContent = (m.sender_id===user.id?"You: ":"Friend: ")+m.content;
-    box.append(p);
-  });
-};
-
-window.sendChat = async function(friendId){
-  const input = document.getElementById("chatText");
-  const content = input.value.trim();
-  if(!content) return;
-
-  const {error} = await db.from("messages").insert({
-    sender_id:user.id,
-    receiver_id:friendId,
-    content
-  });
-
-  if(error) return alert(error.message);
-
-  input.value = "";
-  await loadChat();
-};
-
-// Marketplace
-window.loadMarketplace = async function(){
-  const box = document.getElementById("marketplace");
-  box.innerHTML = `
-    <div class="card">
-      <h2>🛒 Marketplace</h2>
-      <input id="productTitle" placeholder="Product name">
-      <input id="productPrice" type="number" placeholder="Price">
-      <textarea id="productDescription" placeholder="Description"></textarea>
-      <button onclick="createProduct()">Publish Product</button>
-    </div>
-    <div id="productList"></div>`;
-
-  const {data,error} = await db.from("marketplace_items")
-    .select("*").order("created_at",{ascending:false});
-
-  const list = document.getElementById("productList");
-
-  if(error){
-    list.textContent = error.message;
-    return;
-  }
-
-  (data||[]).forEach(p=>{
-    const card = document.createElement("div");
-    card.className = "card";
-
-    const title = document.createElement("h3");
-    title.textContent = p.title;
-
-    const price = document.createElement("p");
-    price.textContent = "Price: "+p.price;
-
-    const desc = document.createElement("p");
-    desc.textContent = p.description||"";
-
-    card.append(title,price,desc);
-    list.append(card);
-  });
-};
-
-window.createProduct = async function(){
-  const title = document.getElementById("productTitle").value.trim();
-  const price = Number(document.getElementById("productPrice").value);
-  const description = document.getElementById("productDescription").value.trim();
-
-  if(!title || !Number.isFinite(price) || price<0){
-    return alert("Enter a product name and valid price.");
-  }
-
-  const {error} = await db.from("marketplace_items").insert({
-    user_id:user.id,
-    title,
-    price,
-    description
-  });
-
-  if(error) return alert(error.message);
-
-  alert("Product published!");
-  loadMarketplace();
-};
-
-// Notification updates for Like
-window.toggleLike = async function(postId, liked){
-  if(liked){
-    await db.from("likes").delete()
-      .eq("post_id",postId)
-      .eq("user_id",user.id);
-  }else{
-    const {error}=await db.from("likes").insert({
-      post_id:postId,
-      user_id:user.id
-    });
-    if(error)return alert(error.message);
-
-    const {data:post}=await db.from("posts")
-      .select("user_id")
-      .eq("id",postId)
-      .single();
-
-    if(post) await notifyUser(
-      post.user_id,"like","Someone liked your post!",postId
-    );
-  }
-  loadPosts();
-};
-
-// Notification updates for Comment
-window.addComment = async function(postId,content){
-  if(!content.trim())return;
-
-  const {error}=await db.from("comments").insert({
-    post_id:postId,
-    user_id:user.id,
-    content:content.trim()
-  });
-
-  if(error)return alert(error.message);
-
-  const {data:post}=await db.from("posts")
-    .select("user_id")
-    .eq("id",postId)
-    .single();
-
-  if(post) await notifyUser(
-    post.user_id,"comment","Someone commented on your post!",postId
-  );
-
-  loadPosts();
-};
-
-// Notification updates for Friend Request
-window.sendRequest = async function(receiver){
-  const {error}=await db.from("friend_requests").insert({
-    sender_id:user.id,
-    receiver_id:receiver
-  });
-
-  if(error)return alert(error.message);
-
-  await notifyUser(
-    receiver,"friend_request","You received a friend request!"
-  );
-
-  alert("Friend request sent!");
-};
-
-/* PE POLINK MESSENGER CONTACTS */
-
-window.loadChatContacts = async function(){
-  const box = document.getElementById("messages");
-
-  box.innerHTML = `
-    <div class="card">
-      <h2>💬 PepoLink Messenger</h2>
-      <div id="chatContacts">Loading friends...</div>
-    </div>`;
-
-  const list = document.getElementById("chatContacts");
-
-  const {data,error} = await db.from("friend_requests")
-    .select("*")
-    .eq("status","accepted")
-    .or("sender_id.eq."+user.id+",receiver_id.eq."+user.id);
-
-  if(error){
-    list.textContent = error.message;
-    return;
-  }
-
-  list.innerHTML = "";
-
-  for(const r of data||[]){
-    const friendId = r.sender_id===user.id
-      ? r.receiver_id : r.sender_id;
-
-    const {data:p} = await db.from("profiles")
-      .select("full_name,username")
-      .eq("id",friendId)
-      .maybeSingle();
-
-    const row = document.createElement("div");
-    row.className = "card";
-
-    const name = document.createElement("strong");
-    name.textContent = p?.full_name || p?.username || "Friend";
-
-    const btn = document.createElement("button");
-    btn.textContent = "💬 Message";
-    btn.onclick = () => openChat(friendId);
-
-    row.append(name,btn);
-    list.append(row);
-  }
-
-  if(!data?.length){
-    list.textContent = "Add friends to start chatting.";
-  }
-};
-
-// Connect all pages
-const oldShowPage = window.showPage;
-
-window.showPage = function(id){
-  oldShowPage(id);
-
-  if(id==="notifications") loadNotifications();
-  if(id==="messages") loadChatContacts();
-  if(id==="marketplace") loadMarketplace();
-};
-
-window.showPage = function(id){
-  document.querySelectorAll(".page").forEach(p=>{
-    p.classList.add("hidden");
-  });
-
-  const page = document.getElementById(id);
-  if(page) page.classList.remove("hidden");
-
-  document.getElementById("menu").style.display="none";
-
-  if(id==="home") loadPosts();
-  if(id==="profile") loadProfile();
-
-  if(id==="friends"){
-    loadRequests();
-    loadFriends();
-  }
-
-  if(id==="messages") loadChatContacts();
-  if(id==="notifications") loadNotifications();
-  if(id==="marketplace") loadMarketplace();
-};
-
-/* PE POLINK MESSENGER UPGRADE */
-
-window.chatChannel = null;
-window.currentChat = null;
-
-// Open a chat
-window.openChat = async function(friendId){
-  window.currentChat = friendId;
-
-  if(window.chatChannel){
-    await db.removeChannel(window.chatChannel);
-    window.chatChannel = null;
-  }
-
-  const box = document.getElementById("messages");
-
-  box.innerHTML = `
-    <div class="card">
-      <button onclick="loadChatContacts()">← Back</button>
-      <h2>💬 Messenger</h2>
-      <div id="chatStatus" class="muted">Connecting...</div>
-      <div id="chatMessages"
-        style="max-height:400px;overflow-y:auto;padding:8px">
-      </div>
-      <input id="chatText" placeholder="Write a message..."
-        onkeydown="if(event.key==='Enter')sendChat()">
-      <button onclick="sendChat()">Send</button>
-    </div>`;
-
-  await loadChat();
-
-  // Listen for new messages and seen updates
-  const channel = db.channel("chat_"+user.id+"_"+friendId);
-
-  channel
-    .on("postgres_changes",{
-      event:"INSERT",
-      schema:"public",
-      table:"messages",
-      filter:"sender_id=eq."+friendId
-    },()=>loadChat())
-
-    .on("postgres_changes",{
-      event:"INSERT",
-      schema:"public",
-      table:"messages",
-      filter:"receiver_id=eq."+friendId
-    },()=>loadChat())
-
-    .on("postgres_changes",{
-      event:"UPDATE",
-      schema:"public",
-      table:"messages",
-      filter:"receiver_id=eq."+friendId
-    },()=>loadChat())
-
-    .on("postgres_changes",{
-      event:"UPDATE",
-      schema:"public",
-      table:"messages",
-      filter:"sender_id=eq."+friendId
-    },()=>loadChat())
-
-    .subscribe(status=>{
-      const s=document.getElementById("chatStatus");
-      if(s){
-        s.textContent=status==="SUBSCRIBED"
-          ?"🟢 Live chat connected"
-          :"Connecting...";
-      }
-    });
-
-  window.chatChannel = channel;
-};
-
-// Load chat messages
-window.loadChat = async function(){
-  const box=document.getElementById("chatMessages");
-  const friendId=window.currentChat;
-
-  if(!box || !friendId || !user)return;
-
-  const {data,error}=await db.from("messages")
-    .select("*")
-    .or(
-      `and(sender_id.eq.${user.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${user.id})`
-    )
-    .order("created_at",{ascending:true});
-
-  if(error){
-    box.textContent=error.message;
-    return;
-  }
-
-  // Mark received messages as read
-  await db.from("messages")
-    .update({is_read:true})
-    .eq("sender_id",friendId)
-    .eq("receiver_id",user.id)
-    .eq("is_read",false);
-
-  box.innerHTML="";
-
-  (data||[]).forEach(m=>{
-    const mine=m.sender_id===user.id;
-
-    const row=document.createElement("div");
-    row.style.textAlign=mine?"right":"left";
-    row.style.margin="10px 0";
-
-    const bubble=document.createElement("div");
-    bubble.style.display="inline-block";
-    bubble.style.maxWidth="85%";
-    bubble.style.padding="10px 13px";
-    bubble.style.borderRadius="13px";
-    bubble.style.background=mine?"#1877f2":"#e4e6eb";
-    bubble.style.color=mine?"white":"#202124";
-    bubble.style.textAlign="left";
-    bubble.style.wordBreak="break-word";
-    bubble.textContent=m.content;
-
-    const time=document.createElement("div");
-    time.className="muted";
-    time.style.fontSize="11px";
-
-    const date=new Date(m.created_at);
-    time.textContent=date.toLocaleString();
-
-    if(mine){
-      time.textContent += m.is_read ? " · ✓✓ Seen" : " · ✓ Sent";
-    }
-
-    row.append(bubble,time);
-    box.append(row);
-  });
-
-  box.scrollTop=box.scrollHeight;
-};
-
-// Send message
-window.sendChat = async function(){
-  const input=document.getElementById("chatText");
-  const content=input?.value.trim();
-  const friendId=window.currentChat;
-
-  if(!content || !friendId)return;
-
-  input.disabled=true;
-
-  const {error}=await db.from("messages").insert({
-    sender_id:user.id,
-    receiver_id:friendId,
-    content
-  });
-
-  input.disabled=false;
-
-  if(error)return alert(error.message);
-
-  input.value="";
-  await loadChat();
-
-  // Notify receiver
-  if(typeof notifyUser==="function"){
-    await notifyUser(
-      friendId,
-      "message",
-      "You received a new message!"
-    );
-  }
-};
-
-// Return to contact list
-window.closeChat = async function(){
-  if(window.chatChannel){
-    await db.removeChannel(window.chatChannel);
-    window.chatChannel=null;
-  }
-  window.currentChat=null;
-  loadChatContacts();
-};
-
-console.log("PepoLink Messenger upgraded");
-
-window.signup = async function(){
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-  const name=document.getElementById("name").value.trim();
-
-  if(!email || !password || !name){
-    alert("সব তথ্য পূরণ করো");
-    return;
-  }
-
-  const {data,error}=await db.auth.signUp({
-    email,
-    password,
-    options:{
-      emailRedirectTo:"https://raisul026.github.io/PepoLink/",
-      data:{full_name:name}
-    }
-  });
-
-  if(error){
-    alert(error.message);
-    return;
-  }
-
-  document.getElementById("authMsg").textContent=
-    "Confirmation email sent! Email check করো।";
-};
+function follow(user){
+if(user===currentUser.replace(/\s/g,'').toLowerCase())return;
+if(following.has(user))following.delete(user);
+else following.add(user);
+save();renderProfile();render();
+}
+
+function openComments(i){
+commentIndex=i;
+let list=document.getElementById('commentsList');
+list.innerHTML='';
+posts[i].comments.forEach(c=>{
+let d=document.createElement('div');
+d.className='comment';d.textContent=c;list.appendChild(d);
+});
+document.getElementById('modal').style.display='flex';
+}
+function closeComments(){document.getElementById('modal').style.display='none'}
+function sendComment(){
+let input=document.getElementById('commentText');
+if(!input.value.trim())return;
+posts[commentIndex].comments.push(currentUser+': '+input.value.trim());
+input.value='';save();openComments(commentIndex);render();
+}
+
+function sharePost(p){
+if(navigator.share){
+navigator.share({title:'PEOLINK',text:p.caption,url:location.href}).catch(()=>{});
+}else{
+alert('Share PEOLINK using your browser share menu.');
+}
+}
+
+function searchVideos(){
+let q=document.getElementById('searchInput').value.toLowerCase();
+let found=posts.filter(p=>p.caption.toLowerCase().includes(q)||p.creator.toLowerCase().includes(q));
+document.getElementById('searchResults').innerHTML=found.map(p=>'<div class="comment"><b>@'+escapeHTML(p.creator)+'</b><br>'+escapeHTML(p.caption)+'</div>').join('')||'No results found.';
+}
+
+function renderProfile(){
+document.getElementById('profileName').textContent=currentUser;
+document.getElementById('handle').textContent='@'+currentUser.replace(/\s/g,'').toLowerCase();
+let mine=posts.filter(p=>p.creator===currentUser.replace(/\s/g,'').toLowerCase());
+document.getElementById('postCount').textContent=mine.length;
+document.getElementById('following').textContent=following.size;
+document.getElementById('myVideos').innerHTML='';
+mine.forEach(p=>{
+if(p.url){
+let v=document.createElement('video');v.src=p.url;v.controls=true;
+document.getElementById('myVideos').appendChild(v);
+}
+});
+}
+function editProfile(){
+let n=prompt('Enter your name',currentUser);
+if(n&&n.trim()){currentUser=n.trim();save();renderProfile()}
+}
+function login(){
+let n=document.getElementById('authName').value.trim();
+if(!n){alert('Enter your name');return}
+currentUser=n;save();go('home');renderProfile();
+}
+function logout(){
+if(confirm('Log out?')){localStorage.removeItem('peolink_user');currentUser='PEOLINK Creator';go('home')}
+}
+
+load();
+render();
+renderProfile();
 </script>
 </body>
 </html>
-
